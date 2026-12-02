@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#07090e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MTG Commander Co-Pilot | Oracolo Strategico EDH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        abyss: '#07090e',
+                        obsidian: '#0d121d',
+                        slatepanel: '#121826',
+                        slatecard: '#182032',
+                        mtgGold: '#d4af37',
+                        mtgAmber: '#f59e0b',
+                        arcanePurple: '#8b5cf6',
+                        etherCyan: '#06b6d4',
+                        threatCrimson: '#ef4444',
+                        emeraldMana: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --gold-border: rgba(212, 175, 55, 0.24);
+            --gold-glow: rgba(212, 175, 55, 0.18);
+            --arcane-glow: rgba(139, 92, 246, 0.18);
+        }
+
+        body {
+            background-color: #07090e;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.11), transparent 60%),
+                radial-gradient(ellipse 60% 45% at 90% 20%, rgba(139, 92, 246, 0.09), transparent 55%),
+                radial-gradient(ellipse 55% 45% at 10% 85%, rgba(6, 182, 212, 0.07), transparent 55%);
+            background-attachment: fixed;
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Scrollbar raffinata */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07090e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.25);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(212, 175, 55, 0.5);
+        }
+
+        /* Glassmorphism Dark Fantasy */
+        .arcane-panel {
+            background: linear-gradient(165deg, rgba(18, 24, 38, 0.88) 0%, rgba(11, 15, 25, 0.94) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--gold-border);
+            box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .arcane-panel-purple {
+            background: linear-gradient(165deg, rgba(24, 20, 44, 0.9) 0%, rgba(12, 14, 26, 0.95) 100%);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(139, 92, 246, 0.34);
+            box-shadow: 0 12px 35px -10px rgba(0, 0, 0, 0.8), 0 0 25px -8px rgba(139, 92, 246, 0.2);
+        }
+
+        .arcane-panel-crimson {
+            background: linear-gradient(165deg, rgba(34, 17, 24, 0.88) 0%, rgba(13, 15, 24, 0.95) 100%);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(239, 68, 68, 0.28);
+            box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Card Showcase & Foil Shimmer */
+        .mtg-card-frame {
+            position: relative;
+            border-radius: 0.85rem;
+            background: linear-gradient(180deg, rgba(28, 36, 56, 0.95) 0%, rgba(13, 18, 29, 0.98) 100%);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+            overflow: hidden;
+        }
+
+        .mtg-card-frame:hover {
+            transform: translateY(-4px) scale(1.015);
+            border-color: rgba(245, 158, 11, 0.65);
+            box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.88), 0 0 18px rgba(212, 175, 55, 0.24);
+        }
+
+        .foil-shimmer::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                115deg,
+                transparent 25%,
+                rgba(255, 236, 179, 0.08) 45%,
+                rgba(139, 92, 246, 0.1) 55%,
+                transparent 75%
+            );
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* WUBRG Mana Pips */
+        .wubrg-pip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 9999px;
+            font-family: 'Cinzel', serif;
+            font-size: 11px;
+            font-weight: 800;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+        }
+        .pip-W { background: radial-gradient(circle at 30% 30%, #fffbeb, #fde68a); color: #1e293b; border: 1px solid #f59e0b; }
+        .pip-U { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8); color: #ffffff; border: 1px solid #93c5fd; }
+        .pip-B { background: radial-gradient(circle at 30% 30%, #6b21a8, #1e1b4b); color: #f3e8ff; border: 1px solid #a855f7; }
+        .pip-R { background: radial-gradient(circle at 30% 30%, #f87171, #b91c1c); color: #ffffff; border: 1px solid #fca5a5; }
+        .pip-G { background: radial-gradient(circle at 30% 30%, #34d399, #047857); color: #ffffff; border: 1px solid #6ee7b7; }
+        .pip-C { background: radial-gradient(circle at 30% 30%, #94a3b8, #334155); color: #f8fafc; border: 1px solid #cbd5e1; }
+
+        /* Animazione Rune Oracolo */
+        @keyframes spinRuneSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinRuneReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        .rune-ring-outer { animation: spinRuneSlow 8s linear infinite; }
+        .rune-ring-inner { animation: spinRuneReverse 5s linear infinite; }
+
+        /* Safe area bottom padding per smartphone */
+        .mobile-safe-pb {
+            padding-bottom: calc(7.8rem + env(safe-area-inset-bottom));
+        }
+        @media (min-width: 1024px) {
+            .mobile-safe-pb {
+                padding-bottom: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200 mobile-safe-pb">
+
+    <!-- ===================================================================== -->
+    <!-- TOP ARCANE HEADER                                                     -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-abyss/90 backdrop-blur-xl border-b border-amber-500/20 px-3 sm:px-6 py-2.5 shadow-2xl">
+        <div class="max-w-[1640px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
+            
+            <!-- Stemma & Titolo -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/25 via-purple-600/20 to-abyss border border-amber-400/50 flex items-center justify-center shadow-lg shadow-amber-500/10 shrink-0 relative overflow-hidden">
+                    <svg class="w-6 h-6 text-amber-300 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 2L14.8 8.5L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.5L12 2Z" fill="rgba(212,175,55,0.18)"/>
+                        <circle cx="12" cy="12" r="3" stroke="#a78bfa" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-serif text-sm sm:text-lg font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-purple-300 truncate">
+                        MTG COMMANDER CO-PILOT
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden md:block">Oracolo Tattico EDH / cEDH • Database Scryfall Italiano</p>
+                </div>
+            </div>
+
+            <!-- Controlli Centrali & Destri: Selettore Multi-Mazzo + Turno + Impostazioni -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                
+                <!-- Selettore Mazzi Salvati -->
+                <div class="hidden sm:flex items-center bg-obsidian/90 border border-amber-500/25 rounded-xl px-2 py-1">
+                    <span class="text-xs text-amber-400 mr-1.5">📚</span>
+                    <select id="saved-decks-select" onchange="switchSavedDeck(this.value)" title="Cambia Mazzo Salvato"
+                        class="bg-transparent text-xs font-medium text-slate-200 focus:outline-none max-w-[165px] truncate cursor-pointer">
+                        <option value="" class="bg-obsidian">Mazzo Attivo</option>
+                    </select>
+                </div>
+
+                <!-- Contatore Turno Rapido Header -->
+                <div class="flex items-center bg-obsidian/95 border border-amber-500/30 rounded-xl px-2 py-1 gap-1.5 shadow-inner">
+                    <span class="text-[10px] font-serif uppercase tracking-wider text-amber-300/90 hidden xs:inline">Turno</span>
+                    <button onclick="changeTurn(-1)" class="w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold flex items-center justify-center transition">-</button>
+                    <span id="header-turn-val" class="font-mono text-xs sm:text-sm font-bold text-white min-w-[1.25rem] text-center">1</span>
+                    <button onclick="nextTurn()" title="Prossimo Turno (Stappa + Pesca)" class="w-6 h-6 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 text-amber-300 border border-amber-500/40 font-mono text-xs font-bold flex items-center justify-center transition">+</button>
+                </div>
+
+                <!-- Navigazione Desktop Tabs -->
+                <nav class="hidden lg:flex items-center bg-obsidian/95 p-1 rounded-xl border border-amber-500/20">
+                    <button id="dtab-deck" onclick="switchView('deck')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-amber-500/25 to-amber-600/15 text-amber-200 border border-amber-500/40 shadow">
+                        1. Mazzo & Grimorio
+                    </button>
+                    <button id="dtab-play" onclick="switchView('play')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+                        <span>2. Tavolo di Gioco</span>
+                        <span id="dtab-hand-badge" class="px-1.5 py-0.2 text-[10px] font-mono rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">0</span>
+                    </button>
+                    <button id="dtab-opponents" onclick="switchView('opponents')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+                        <span>3. Scout Avversari</span>
+                        <span id="dtab-opp-badge" class="px-1.5 py-0.2 text-[10px] font-mono rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">0</span>
+                    </button>
+                </nav>
+
+                <!-- Pulsante Impostazioni / API Key / PWA -->
+                <button onclick="openSettingsModal()" title="Impostazioni API Key, Backup e Installazione App"
+                    class="p-2 rounded-xl bg-obsidian/90 hover:bg-slatecard border border-amber-500/25 hover:border-amber-400/50 text-amber-300 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span class="text-xs font-medium hidden xl:inline">Impostazioni</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-16 right-3 sm:right-5 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT CONTAINER                                                -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-[1640px] w-full mx-auto p-3 sm:p-5">
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: DECK IMPORT, HERO BANNER & MACRO STRATEGY                 -->
+        <!-- ================================================================= -->
+        <section id="view-deck" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- Left Column: Importazione Lista -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="arcane-panel rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between gap-2 mb-3.5">
+                        <h2 class="font-serif text-base sm:text-lg font-bold text-amber-300 flex items-center gap-2">
+                            <span>📜</span> Forgia il Mazzo
+                        </h2>
+                        <button onclick="loadSampleDeck(true)" class="text-xs px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-purple-500/20 hover:from-amber-500/30 hover:to-purple-500/30 text-amber-200 border border-amber-400/40 transition font-semibold shadow">
+                            ✨ Esempio Kinnan
+                        </button>
+                    </div>
+
+                    <!-- Selettore Mobile Multi-Mazzo -->
+                    <div class="sm:hidden mb-3">
+                        <label class="block text-[11px] text-slate-400 mb-1">Mazzi Salvati in Memoria</label>
+                        <select id="saved-decks-select-mobile" onchange="switchSavedDeck(this.value)"
+                            class="w-full bg-obsidian border border-amber-500/25 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                            <option value="">Mazzo Attivo</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Comandante / Partner (Italiano o Inglese)</label>
+                        <input id="commander-input" type="text" placeholder="Es. Kinnan, Prodigio dei Legami"
+                            class="w-full bg-obsidian/90 border border-slate-700/80 focus:border-amber-400/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition">
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="block text-xs font-medium text-slate-300">Lista 99/100 carte</label>
+                            <span id="line-counter" class="text-[11px] font-mono text-amber-300/80">0 righe</span>
+                        </div>
+                        <textarea id="decklist-input" rows="11" oninput="updateLineCount()"
+                            placeholder="1 Anello Solare&#10;1 Sigillo Arcano&#10;1 Torre di Comando&#10;1 Studio Ristico&#10;1 Squarcio Ciclonico&#10;..."
+                            class="w-full bg-obsidian/90 border border-slate-700/80 focus:border-amber-400/80 rounded-xl p-3.5 text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none transition resize-y"></textarea>
+                    </div>
+
+                    <!-- Barra Avanzamento Scryfall -->
+                    <div id="import-progress-box" class="hidden mb-3 bg-obsidian/95 p-3 rounded-xl border border-amber-500/30">
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span id="import-status-text" class="text-amber-300 font-medium truncate pr-2">Evocazione da Scryfall...</span>
+                            <span id="import-percent" class="text-cyan-300 font-mono shrink-0">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                            <div id="import-progress-bar" class="bg-gradient-to-r from-amber-500 via-amber-300 to-purple-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Carte Non Trovate -->
+                    <div id="missing-cards-box" class="hidden mb-3 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 text-xs text-rose-200">
+                        <p class="font-semibold mb-1">⚠️ Carte non trovate su Scryfall:</p>
+                        <ul id="missing-cards-list" class="list-disc list-inside text-rose-300/90 max-h-24 overflow-y-auto"></ul>
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <button id="btn-import-deck" onclick="importDeckFromScryfall()" class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-abyss font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 text-sm">
+                            <span>⚡ Evoca Mazzo da Scryfall</span>
+                        </button>
+                        <button id="btn-go-table" onclick="switchView('play')" disabled class="disabled:opacity-40 disabled:cursor-not-allowed bg-slatecard hover:bg-slate-800 text-amber-200 font-semibold py-2.5 px-4 rounded-xl border border-amber-500/30 transition text-xs sm:text-sm">
+                            Entra nel Tavolo di Gioco →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Commander Hero Banner, Mana Curve & AI Macro Strategy -->
+            <div class="lg:col-span-8 flex flex-col gap-5">
+                
+                <!-- Empty State -->
+                <div id="deck-empty-state" class="arcane-panel rounded-2xl p-8 sm:p-12 flex flex-col items-center justify-center text-center min-h-[460px] border-dashed border-2 border-amber-500/25">
+                    <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-500/20 to-purple-600/20 border border-amber-400/40 flex items-center justify-center mb-5 text-4xl shadow-2xl">
+                        🔮
+                    </div>
+                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-amber-200 mb-2">Il Grimorio Attende il Suo Comandante</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 max-w-lg mb-6 leading-relaxed">
+                        Incolla la tua lista da 100 carte a sinistra oppure carica subito il mazzo completo di esempio in italiano per sbloccare l'analisi delle combo, la curva di mana e l'Oracolo Tattico in partita.
+                    </p>
+                    <button onclick="loadSampleDeck(true)" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-abyss font-bold text-xs sm:text-sm shadow-xl shadow-amber-500/20 transition">
+                        ✨ Carica Mazzo Completo: Kinnan, Prodigio dei Legami (100 Carte)
+                    </button>
+                </div>
+
+                <!-- Loaded Deck Dashboard -->
+                <div id="deck-dashboard" class="hidden flex flex-col gap-5">
+                    
+                    <!-- HERO BANNER COMANDANTE -->
+                    <div class="arcane-panel rounded-2xl p-4 sm:p-6 relative overflow-hidden">
+                        <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+                        <div class="absolute -left-12 -bottom-12 w-56 h-56 rounded-full bg-purple-600/10 blur-3xl pointer-events-none"></div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center relative z-10">
+                            <!-- Artwork Comandante Foil -->
+                            <div class="md:col-span-4 flex flex-col items-center">
+                                <div class="mtg-card-frame foil-shimmer w-44 sm:w-52 shadow-2xl cursor-pointer group" onclick="openCardModal(state.commanders[0])">
+                                    <img id="commander-preview-img" src="" alt="Comandante" class="w-full h-auto object-cover">
+                                    <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-abyss via-abyss/80 to-transparent p-2.5 text-center">
+                                        <span class="text-[10px] font-serif uppercase tracking-widest text-amber-300 font-bold">👑 Comandante</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Statistiche & Curva di Mana -->
+                            <div class="md:col-span-8 flex flex-col gap-4">
+                                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-amber-500/20 pb-3">
+                                    <div>
+                                        <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400/90">Identità & Struttura</span>
+                                        <h3 id="deck-title-display" class="font-serif text-xl sm:text-2xl font-extrabold text-white mt-0.5">Mazzo Commander</h3>
+                                        <p id="deck-counts-subtitle" class="text-xs text-slate-400 font-mono mt-0.5">100 carte totali • CMC Medio: 0.00</p>
+                                    </div>
+                                    <div id="color-identity-badges" class="flex items-center gap-1.5 bg-obsidian/80 px-3 py-1.5 rounded-xl border border-amber-500/20"></div>
+                                </div>
+
+                                <!-- 4 KPI Cards -->
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                    <div class="bg-obsidian/85 p-3 rounded-xl border border-emerald-500/25">
+                                        <span class="text-slate-400 block text-[11px]">🏔️ Terre</span>
+                                        <span id="stat-lands" class="text-lg font-mono font-bold text-emerald-400">0</span>
+                                    </div>
+                                    <div class="bg-obsidian/85 p-3 rounded-xl border border-amber-500/25">
+                                        <span class="text-slate-400 block text-[11px]">💎 Artefatti</span>
+                                        <span id="stat-artifacts" class="text-lg font-mono font-bold text-amber-400">0</span>
+                                    </div>
+                                    <div class="bg-obsidian/85 p-3 rounded-xl border border-cyan-500/25">
+                                        <span class="text-slate-400 block text-[11px]">⚡ Magie</span>
+                                        <span id="stat-spells" class="text-lg font-mono font-bold text-cyan-400">0</span>
+                                    </div>
+                                    <div class="bg-obsidian/85 p-3 rounded-xl border border-purple-500/25">
+                                        <span class="text-slate-400 block text-[11px]">🐉 Creature/Inc</span>
+                                        <span id="stat-permanents" class="text-lg font-mono font-bold text-purple-400">0</span>
+                                    </div>
+                                </div>
+
+                                <!-- Grafico Curva di Mana -->
+                                <div class="bg-obsidian/85 p-3.5 rounded-xl border border-amber-500/20">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-xs font-serif font-bold text-amber-200">Curva di Mana (Non-Terre)</span>
+                                        <span id="avg-cmc-badge" class="text-xs text-amber-300 font-mono bg-amber-500/15 px-2 py-0.5 rounded-lg border border-amber-500/30">CMC: 0.0</span>
+                                    </div>
+                                    <div id="mana-curve-bars" class="grid grid-cols-7 gap-2.5 items-end h-24 pt-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ANALISI STRATEGICA MACRO (ORACOLO DEL MAZZO) -->
+                    <div class="arcane-panel-purple rounded-2xl p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+                            <div>
+                                <h3 class="font-serif text-base sm:text-lg font-bold text-purple-200 flex items-center gap-2">
+                                    <span>🔮</span> Visione dell'Oracolo: Piano Vittoria & Combo
+                                </h3>
+                                <p class="text-xs text-slate-400">Analizza sinergie, chiusure infinite, tutori e mano ideale di partenza.</p>
+                            </div>
+                            <button id="btn-analyze-macro" onclick="analyzeDeckStrategy()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-purple-600/25 transition flex items-center gap-2">
+                                <span>✨ Rivela Piano Vittoria</span>
+                            </button>
+                        </div>
+
+                        <div id="macro-analysis-output" class="bg-abyss/80 rounded-xl p-4 border border-purple-500/25 text-xs sm:text-sm text-slate-300 leading-relaxed min-h-[110px]">
+                            <p class="text-slate-500 italic">Premi "Rivela Piano Vittoria" per far studiare all'Oracolo AI tutte le 100 carte del tuo mazzo.</p>
+                        </div>
+                    </div>
+
+                    <!-- GRIGLIA VISIVA CARTE DEL MAZZO (EDIZIONI ITALIANE) -->
+                    <div class="arcane-panel rounded-2xl p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
+                            <h3 class="font-serif text-base font-bold text-amber-200 flex items-center gap-2">
+                                <span>🃏</span> Galleria Carte nel Mazzo
+                            </h3>
+                            <input id="deck-grid-filter" type="text" oninput="renderDeckCardsGrid()" placeholder="🔍 Filtra carte per nome o tipo..."
+                                class="bg-obsidian/90 border border-slate-700/80 focus:border-amber-400/70 rounded-xl px-3.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none w-full sm:w-64">
+                        </div>
+                        <div id="deck-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-[460px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: TAVOLO DI GIOCO & ORACOLO TATTICO AI                      -->
+        <!-- ================================================================= -->
+        <section id="view-play" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-5">
+            
+            <!-- COLONNA SINISTRA (5 col): TELEMETRIA PARTITA & ORACOLO TATTICO -->
+            <div class="xl:col-span-5 flex flex-col gap-4 order-2 xl:order-1">
+                
+                <!-- Telemetria Giocatore (Vita, Mana, Danni Cmd, Tassa) -->
+                <div class="arcane-panel rounded-2xl p-3.5 sm:p-4">
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <!-- Punti Vita -->
+                        <div class="bg-obsidian/90 rounded-xl p-2 border border-emerald-500/25 flex flex-col items-center">
+                            <span class="text-[10px] font-serif uppercase tracking-wider text-slate-400">Vita</span>
+                            <div class="flex items-center gap-1 my-1">
+                                <button onclick="changeLife(-1)" class="w-6 h-6 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 font-mono text-xs font-bold">-</button>
+                                <span id="life-counter" class="text-lg font-mono font-bold text-emerald-400 min-w-[1.8rem] text-center">40</span>
+                                <button onclick="changeLife(1)" class="w-6 h-6 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 font-mono text-xs font-bold">+</button>
+                            </div>
+                            <div class="flex gap-1.5 text-[10px] font-mono text-slate-400">
+                                <button onclick="changeLife(-5)" class="hover:text-rose-300">-5</button>
+                                <span>•</span>
+                                <button onclick="changeLife(5)" class="hover:text-emerald-300">+5</button>
+                            </div>
+                        </div>
+
+                        <!-- Mana Disponibile -->
+                        <div class="bg-obsidian/90 rounded-xl p-2 border border-cyan-500/25 flex flex-col items-center">
+                            <span class="text-[10px] font-serif uppercase tracking-wider text-slate-400">Mana</span>
+                            <div class="flex items-center gap-1 my-1">
+                                <button onclick="adjustMana(-1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold">-</button>
+                                <span id="mana-counter" class="text-lg font-mono font-bold text-cyan-400 min-w-[1.5rem] text-center">0</span>
+                                <button onclick="adjustMana(1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold">+</button>
+                            </div>
+                            <button onclick="recalcManaFromBoard()" class="text-[10px] text-cyan-400 hover:underline font-medium">Stappa ↻</button>
+                        </div>
+
+                        <!-- Danni Comandante Subiti -->
+                        <div class="bg-obsidian/90 rounded-xl p-2 border border-amber-500/25 flex flex-col items-center">
+                            <span class="text-[10px] font-serif uppercase tracking-wider text-slate-400">Danni Cmd</span>
+                            <div class="flex items-center gap-1 my-1">
+                                <button onclick="changeCmdDamage(-1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold">-</button>
+                                <span id="cmd-damage-counter" class="text-lg font-mono font-bold text-amber-400 min-w-[1.5rem] text-center">0</span>
+                                <button onclick="changeCmdDamage(1)" class="w-6 h-6 rounded-lg bg-amber-950/80 hover:bg-amber-900 text-amber-300 font-mono text-xs font-bold">+</button>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500">Max 21</span>
+                        </div>
+
+                        <!-- Tassa Comandante -->
+                        <div class="bg-obsidian/90 rounded-xl p-2 border border-purple-500/25 flex flex-col items-center">
+                            <span class="text-[10px] font-serif uppercase tracking-wider text-slate-400">Tassa Cmd</span>
+                            <div class="flex items-center gap-1 my-1">
+                                <button onclick="adjustCmdTax(-1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono text-xs font-bold">-</button>
+                                <span id="cmd-tax-val" class="text-lg font-mono font-bold text-purple-300 min-w-[1.5rem] text-center">+0</span>
+                                <button onclick="adjustCmdTax(1)" class="w-6 h-6 rounded-lg bg-purple-950/80 hover:bg-purple-900 text-purple-300 font-mono text-xs font-bold">+</button>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500">+2/lancio</span>
+                        </div>
+                    </div>
+
+                    <!-- Contesto Pod & Note -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Ritmo del Tavolo (Pod)</label>
+                            <select id="pod-context" class="w-full bg-obsidian border border-slate-700/80 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none">
+                                <option value="Tavolo Bilanciato (Mid/High Power)">⚖️ Tavolo Bilanciato (High Power)</option>
+                                <option value="Pod cEDH Veloce (Turbo Combo Turno 2-3)">⚡ Pod cEDH Veloce (Turbo Combo)</option>
+                                <option value="Contro Control / Stax pesante">🛡️ Contro Control / Stax pesante</option>
+                                <option value="Contro Aggro / Voltron aggressivo">⚔️ Contro Aggro / Voltron</option>
+                                <option value="Sei in vantaggio (Proteggi la chiusura)">👑 Sei in vantaggio (Chiudi ora)</option>
+                                <option value="Sei indietro (Serve Board Wipe / Recupero)">🆘 Sei indietro (Serve recupero)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Note Situazione / Mana Open</label>
+                            <input id="board-notes" type="text" placeholder="Es. Avversario ha 2 mana blu open..."
+                                class="w-full bg-obsidian border border-slate-700/80 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ORACOLO TATTICO AI (GRIMORIO STRATEGICO) -->
+                <div id="oracle-tactical-panel" class="arcane-panel-purple rounded-2xl p-4 sm:p-5 flex-1 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3 pb-3 border-b border-purple-500/25">
+                        <div>
+                            <h2 class="font-serif text-base sm:text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-purple-200 to-cyan-200 flex items-center gap-2">
+                                <span>🔮</span> Oracolo Tattico AI
+                            </h2>
+                            <p class="text-[11px] text-slate-400">Incrocia Mano, Board, Grimorio e Scout Avversari.</p>
+                        </div>
+                        <button id="btn-get-tactics" onclick="generateTurnTactics()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-purple-600/30 transition flex items-center gap-2">
+                            <span>⚡ Calcola Mossa Ottimale</span>
+                        </button>
+                    </div>
+
+                    <!-- Banner Avversari Osservati (Riassunto Rapido) -->
+                    <div id="oracle-opponents-summary" class="mb-3 bg-rose-950/30 border border-rose-500/25 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                        <span class="text-rose-200/90 truncate" id="oracle-opp-text">🕵️ Nessuna minaccia avversaria registrata</span>
+                        <button onclick="switchView('opponents')" class="text-[11px] text-rose-300 hover:text-rose-200 font-semibold underline shrink-0">+ Scout</button>
+                    </div>
+
+                    <!-- Output Oracolo AI -->
+                    <div id="tactical-output" class="flex-1 bg-abyss/85 rounded-xl p-4 border border-purple-500/20 overflow-y-auto max-h-[600px] space-y-3 text-xs sm:text-sm leading-relaxed">
+                        <div class="text-slate-400 space-y-2.5">
+                            <p class="font-serif font-bold text-amber-200 text-sm">Come dominare il tavolo con il Co-Pilota:</p>
+                            <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-300">
+                                <li>Pesca una <strong>Mano Iniziale (7)</strong> oppure cerca le tue carte reali nella barra qui accanto.</li>
+                                <li>Registra i comandanti e le carte giocate dagli avversari nella scheda <strong>Scout Avversari</strong>.</li>
+                                <li>Premi <strong>"Calcola Mossa Ottimale"</strong> per ottenere la sequenza esatta di gioco e il percorso verso la chiusura.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLONNA DESTRA (7 col): ZONE DI GIOCO (COMANDO, MANO, CAMPO, ELENCO) -->
+            <div class="xl:col-span-7 flex flex-col gap-4 order-1 xl:order-2">
+
+                <!-- Barra Azioni Partita & Ricerca Rapida Mazzo -->
+                <div class="arcane-panel rounded-2xl p-3.5 sm:p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <button onclick="drawOpeningHand()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-500/40 text-xs font-bold transition">
+                                🎲 Mano (7)
+                            </button>
+                            <button onclick="londonMulligan()" class="px-3 py-2 rounded-xl bg-slatecard hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+                                🔄 Mulligan (<span id="mulligan-count" class="font-mono">0</span>)
+                            </button>
+                            <button onclick="drawCards(1)" class="px-3.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40 text-xs font-bold transition">
+                                + Pesca 1
+                            </button>
+                            <button onclick="switchView('opponents')" class="px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 text-rose-200 border border-rose-500/40 text-xs font-semibold transition">
+                                🕵️ + Carta Avversario
+                            </button>
+                        </div>
+                        <div class="text-xs text-slate-300 font-mono bg-obsidian px-3 py-1.5 rounded-xl border border-amber-500/25">
+                            Grimorio: <span id="library-count" class="text-amber-300 font-bold">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Ricerca Istantanea / Tutore nel Grimorio -->
+                    <div class="relative">
+                        <input id="deck-search-input" type="text" oninput="filterDeckSearch()" onfocus="filterDeckSearch()"
+                            placeholder="🔍 Cerca o tutora una carta nel grimorio (es. Anello Solare, Tutore Mistico)..."
+                            class="w-full bg-obsidian/95 border border-slate-700/90 focus:border-amber-400 rounded-xl pl-3.5 pr-8 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+                        <button onclick="clearDeckSearch()" class="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 text-xs">✕</button>
+
+                        <!-- Dropdown Risultati Ricerca con Miniature -->
+                        <div id="deck-search-results" class="hidden absolute z-30 left-0 right-0 mt-1.5 bg-slatepanel border border-amber-500/40 rounded-xl shadow-2xl max-h-72 overflow-y-auto divide-y divide-slate-800"></div>
+                    </div>
+
+                    <!-- Elenco Rapido Completo delle 100 Carte -->
+                    <div id="quick-deck-wrapper" class="mt-3 pt-3 border-t border-amber-500/15">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <button type="button" onclick="toggleQuickDeckList()" class="text-xs font-serif font-bold text-amber-300 hover:text-amber-200 uppercase tracking-wider flex items-center gap-1.5">
+                                <span id="quick-deck-toggle-icon">▾</span>
+                                <span>📋 Elenco Completo Mazzo</span>
+                                <span id="quick-deck-total-badge" class="px-1.5 py-0.5 rounded bg-obsidian text-amber-300 border border-amber-500/30 font-mono text-[10px]">0</span>
+                            </button>
+                            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                                <input id="quick-deck-filter" type="text" oninput="renderQuickDeckList()"
+                                    placeholder="Filtra nome, tipo, CMC..."
+                                    class="flex-1 sm:w-40 bg-obsidian border border-slate-700/80 focus:border-amber-400 rounded-lg px-2.5 py-1 text-[11px] text-white placeholder-slate-500 focus:outline-none">
+                                <select id="quick-deck-zone-filter" onchange="renderQuickDeckList()"
+                                    class="bg-obsidian border border-slate-700/80 focus:border-amber-400 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none">
+                                    <option value="all">Tutte</option>
+                                    <option value="library">Grimorio</option>
+                                    <option value="hand">Mano</option>
+                                    <option value="battlefield">Campo</option>
+                                    <option value="graveyard">Cimitero</option>
+                                    <option value="exile">Esilio</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="quick-deck-list-container" class="bg-abyss/85 rounded-xl border border-slate-800 max-h-52 overflow-y-auto divide-y divide-slate-800/70"></div>
+                    </div>
+                </div>
+
+                <!-- ZONA COMANDO & MANO ATTUALE -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    
+                    <!-- Zona Comando (3 col) -->
+                    <div class="md:col-span-4 lg:col-span-3 arcane-panel rounded-2xl p-3.5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-serif font-bold text-amber-300 uppercase tracking-wider">👑 Comando</span>
+                                <span id="cmd-tax-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">+0</span>
+                            </div>
+                            <div id="command-zone-cards" class="space-y-2">
+                                <p class="text-xs text-slate-500 italic">Nessun comandante</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mano Attuale (9 col) -->
+                    <div class="md:col-span-8 lg:col-span-9 arcane-panel rounded-2xl p-3.5 border-cyan-500/25">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h3 class="text-xs sm:text-sm font-serif font-bold text-cyan-200 uppercase tracking-wider flex items-center gap-2">
+                                <span>✋ Mano Attuale</span>
+                                <span id="hand-count-badge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-mono">0</span>
+                            </h3>
+                            <span class="text-[11px] text-slate-400">Tocca una carta per azioni rapide</span>
+                        </div>
+                        
+                        <div id="hand-zone-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 min-h-[160px]"></div>
+                    </div>
+                </div>
+
+                <!-- CAMPO DI BATTAGLIA -->
+                <div class="arcane-panel rounded-2xl p-3.5 sm:p-4 border-emerald-500/25">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="text-xs sm:text-sm font-serif font-bold text-emerald-300 uppercase tracking-wider flex items-center gap-2">
+                            <span>⚔️ Campo di Battaglia</span>
+                            <span id="battlefield-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-mono">0</span>
+                        </h3>
+                        <div class="flex items-center gap-2.5 text-xs font-mono">
+                            <span class="text-slate-400">Terre: <strong id="bf-lands-count" class="text-emerald-400">0</strong></span>
+                            <span class="text-slate-600">|</span>
+                            <span class="text-slate-400">Permanenti: <strong id="bf-nonlands-count" class="text-amber-300">0</strong></span>
+                        </div>
+                    </div>
+
+                    <div id="battlefield-zone-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 min-h-[115px]"></div>
+                </div>
+
+                <!-- CIMITERO & ESILIO -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="arcane-panel rounded-2xl p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-xs font-serif font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>🪦 Cimitero</span>
+                                <span id="graveyard-count-badge" class="px-1.5 py-0.2 rounded bg-obsidian text-slate-300 font-mono">0</span>
+                            </h4>
+                        </div>
+                        <div id="graveyard-list" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+                    </div>
+
+                    <div class="arcane-panel rounded-2xl p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="text-xs font-serif font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                <span>🌀 Esilio</span>
+                                <span id="exile-count-badge" class="px-1.5 py-0.2 rounded bg-obsidian text-slate-300 font-mono">0</span>
+                            </h4>
+                        </div>
+                        <div id="exile-list" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: SCOUT AVVERSARI & MAZZO DINAMICO                          -->
+        <!-- ================================================================= -->
+        <section id="view-opponents" class="hidden flex flex-col gap-5">
+            
+            <!-- Banner Superiore Scout Avversari -->
+            <div class="arcane-panel-crimson rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-serif text-lg sm:text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-rose-200 via-rose-400 to-amber-300 flex items-center gap-2">
+                        <span>🕵️</span> Scout Avversari & Ricostruzione Mazzi
+                    </h2>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                        Registra i comandanti e le carte giocate dagli avversari turno dopo turno: l'Oracolo AI adatterà la tua strategia per neutralizzarli.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="resetOpponentsMatch()" class="px-3.5 py-2 rounded-xl bg-obsidian/90 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold transition">
+                        🔄 Nuova Partita (Mantieni Cmd)
+                    </button>
+                    <button onclick="recalculateTacticsFromOpponents()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-rose-600/25 transition flex items-center gap-2">
+                        <span>⚡ Ricalcola Tattica contro questo Board</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Griglia 3 Slot Avversari -->
+            <div id="opponents-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- Generata dinamicamente via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MOBILE STICKY QUICK-BAR & BOTTOM APP NAVIGATION                       -->
+    <!-- ===================================================================== -->
+    <div class="lg:hidden fixed bottom-0 inset-x-0 z-40">
+        <!-- Quick-Bar Azioni Rapide in Partita -->
+        <div id="mobile-quick-bar" class="hidden bg-slatepanel/95 backdrop-blur-xl border-t border-amber-500/25 px-3 py-2 flex items-center justify-between gap-1.5 shadow-2xl">
+            <button onclick="drawCards(1)" class="flex-1 py-2 rounded-xl bg-emerald-600/25 active:bg-emerald-600/45 text-emerald-200 border border-emerald-500/40 text-xs font-bold">
+                + Pesca
+            </button>
+            <button onclick="focusMobileCardSearch()" class="flex-1 py-2 rounded-xl bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-500/40 text-xs font-bold">
+                🔍 Carta
+            </button>
+            <button onclick="switchView('opponents')" class="flex-1 py-2 rounded-xl bg-rose-600/20 active:bg-rose-600/40 text-rose-200 border border-rose-500/40 text-xs font-bold">
+                🕵️ Avversario
+            </button>
+            <button onclick="triggerMobileOracle()" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold shadow">
+                🔮 Oracolo
+            </button>
+        </div>
+
+        <!-- Bottom App Bar -->
+        <nav class="bg-abyss/95 backdrop-blur-2xl border-t border-amber-500/25 px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] grid grid-cols-4 gap-1">
+            <button id="mnav-deck" onclick="switchView('deck')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-amber-300 bg-amber-500/15">
+                <span class="text-base">📜</span>
+                <span class="text-[10px] font-semibold mt-0.5">Mazzo</span>
+            </button>
+            <button id="mnav-play" onclick="switchView('play')" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+                <span class="text-base">⚔️</span>
+                <span class="text-[10px] font-semibold mt-0.5">Tavolo</span>
+                <span id="mnav-hand-badge" class="absolute top-1 right-4 px-1.5 py-0.2 rounded-full bg-cyan-500 text-abyss font-mono text-[9px] font-extrabold">0</span>
+            </button>
+            <button id="mnav-opponents" onclick="switchView('opponents')" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+                <span class="text-base">🕵️</span>
+                <span class="text-[10px] font-semibold mt-0.5">Avversari</span>
+                <span id="mnav-opp-badge" class="hidden absolute top-1 right-4 px-1.5 py-0.2 rounded-full bg-rose-500 text-white font-mono text-[9px] font-extrabold">0</span>
+            </button>
+            <button id="mnav-oracle" onclick="triggerMobileOracle()" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400">
+                <span class="text-base">🔮</span>
+                <span class="text-[10px] font-semibold mt-0.5">Oracolo AI</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CARD DETAIL & MOBILE ACTION DRAWER MODAL                              -->
+    <!-- ===================================================================== -->
+    <div id="card-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCardModal(event)">
+        <div class="arcane-panel rounded-t-3xl sm:rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="w-12 h-1 bg-slate-700 rounded-full mx-auto mb-3 sm:hidden"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-5">
+                <div class="sm:col-span-5 flex items-center justify-center">
+                    <div class="mtg-card-frame foil-shimmer w-48 sm:w-full max-w-[240px]">
+                        <img id="modal-card-img" src="" alt="Card" class="w-full h-auto object-cover">
+                    </div>
+                </div>
+                <div class="sm:col-span-7 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start gap-2 mb-1">
+                            <div>
+                                <h3 id="modal-card-name" class="font-serif text-lg sm:text-xl font-bold text-amber-300">Nome Carta</h3>
+                                <p id="modal-card-en-name" class="text-[11px] text-slate-400 italic hidden"></p>
+                            </div>
+                            <button onclick="closeCardModal()" class="w-8 h-8 rounded-xl bg-obsidian text-slate-400 hover:text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+                        <p id="modal-card-mana" class="text-xs font-mono text-cyan-300 mb-2"></p>
+                        <p id="modal-card-type" class="text-xs font-semibold text-slate-200 bg-obsidian/90 px-3 py-1.5 rounded-xl border border-amber-500/20 mb-3"></p>
+                        <div id="modal-card-oracle" class="text-xs sm:text-sm text-slate-200 whitespace-pre-line bg-abyss/90 p-3.5 rounded-xl border border-slate-800 max-h-48 overflow-y-auto leading-relaxed"></div>
+                    </div>
+
+                    <!-- Azioni Rapide Contestuali sulla Carta (Thumb-Friendly) -->
+                    <div id="modal-card-actions" class="mt-4 pt-3 border-t border-amber-500/20 grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SETTINGS, GEMINI API KEY, BACKUP & PWA MODAL                          -->
+    <!-- ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4" onclick="closeSettingsModal(event)">
+        <div class="arcane-panel rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-5" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-amber-500/20 pb-3">
+                <h3 class="font-serif text-lg font-bold text-amber-300 flex items-center gap-2">
+                    <span>⚙️</span> Impostazioni Oracolo & Dati
+                </h3>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-xl bg-obsidian text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+
+            <!-- Chiave API Google Gemini -->
+            <div class="space-y-2">
+                <label class="block text-xs font-serif font-bold text-purple-300 uppercase tracking-wider">🔑 Chiave API Google Gemini (Opzionale / Standalone)</label>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Dentro questa chat l'Oracolo AI funziona automaticamente. Se esporti l'app su un sito esterno (GitHub Pages, Vercel, smartphone standalone), incolla qui una chiave gratuita da <span class="text-amber-300">Google AI Studio</span>:
+                </p>
+                <div class="flex gap-2">
+                    <input id="gemini-api-key-input" type="password" placeholder="AIzaSy..."
+                        class="flex-1 bg-obsidian border border-slate-700 focus:border-purple-400 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none">
+                    <button onclick="saveGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold">
+                        Salva
+                    </button>
+                </div>
+            </div>
+
+            <!-- Backup & Ripristino Mazzi -->
+            <div class="space-y-2 pt-3 border-t border-slate-800">
+                <label class="block text-xs font-serif font-bold text-amber-300 uppercase tracking-wider">💾 Backup & Trasferimento Dati</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-obsidian hover:bg-slate-800 border border-amber-500/30 text-amber-200 text-xs font-semibold">
+                        📤 Esporta Backup JSON
+                    </button>
+                    <label class="py-2.5 px-3 rounded-xl bg-obsidian hover:bg-slate-800 border border-cyan-500/30 text-cyan-200 text-xs font-semibold text-center cursor-pointer">
+                        📥 Importa Backup JSON
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Guida Installazione Smartphone (PWA) -->
+            <div class="bg-obsidian/90 rounded-xl p-3.5 border border-amber-500/20 space-y-1.5 text-xs text-slate-300">
+                <p class="font-serif font-bold text-amber-300">📱 Installa come App su Smartphone:</p>
+                <p>• <strong>Android (Chrome):</strong> Tocca i 3 puntini in alto a destra → <em>"Aggiungi a schermata Home"</em>.</p>
+                <p>• <strong>iPhone (Safari):</strong> Tocca il tasto <em>Condividi</em> in basso → <em>"Aggiungi alla schermata Home"</em>.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // GLOBAL STATE & STORAGE KEYS
+        // =========================================================================
+        const STORAGE_KEY_DECKS = 'mtg_copilot_decks_library_v2';
+        const STORAGE_KEY_ACTIVE_ID = 'mtg_copilot_active_deck_id_v2';
+        const STORAGE_KEY_OPPONENTS = 'mtg_copilot_opponents_v2';
+        const STORAGE_KEY_API = 'mtg_copilot_gemini_apikey_v2';
+
+        const state = {
+            decksLibrary: {},      // { id: { id, title, commanderInput, decklistInput, commanders, fullDeck, macroStrategy } }
+            activeDeckId: null,
+            fullDeck: [],
+            commanders: [],
+            library: [],
+            hand: [],
+            battlefield: [],
+            graveyard: [],
+            exile: [],
+            commandZone: [],
+            commanderCasts: 0,
+            commanderDamage: 0,
+            turn: 1,
+            life: 40,
+            availableMana: 0,
+            mulligans: 0,
+            macroStrategy: "",
+            opponents: [
+                { id: 1, name: 'Avversario 1', life: 40, commander: null, cards: [] },
+                { id: 2, name: 'Avversario 2', life: 40, commander: null, cards: [] },
+                { id: 3, name: 'Avversario 3', life: 40, commander: null, cards: [] }
+            ]
+        };
+
+        // Mazzo Commander / cEDH completo (100 carte) in ITALIANO
+        const SAMPLE_COMMANDER = "Kinnan, Prodigio dei Legami";
+        const SAMPLE_DECKLIST = `1 Anello Solare
+1 Sigillo Arcano
+1 Cripta di Mana
+1 Monolite di Basalto
+1 Monolite Tetro
+1 Petalo di Loto
+1 Pietra della Fellwar
+1 Sigillo Simic
+1 Talismano della Curiosità
+1 Tamburo Foglia di Primavera
+1 Uccelli del Paradiso
+1 Elfi di Llanowar
+1 Elfo Mistico
+1 Elfi di Fyndhorn
+1 Mezzuomo Incantato
+1 Nutrice di Boccioli
+1 Sacerdotessa di Titania
+1 Tessitrice del Santuario
+1 Sussurratore delle Bestie
+1 Maga dei Gingilli
+1 Mago dei Trofei
+1 Mago dei Tributi
+1 Aura di Pemmin
+1 Liberato dal Reale
+1 Specchio del Miraggio
+1 Thrasios, Eroe Tritone
+1 Musa Semidea
+1 Sfinge Consacrata
+1 Nezahal, Marea Primordiale
+1 Orrore Spezzaguscio
+1 Tiranno delle Maree
+1 Antico Fior di Nyx
+1 Arcaico Errante
+1 Jin-Gitaxias, Tiranno del Progresso
+1 Divoratore del Vuoto
+1 Koma, Serpente del Cosmo
+1 Elfa della Riserva
+1 Arcimaga di Glen Elendra
+1 Metamorfosi Phyrexiana
+1 Imitatore Astuto
+1 Immagine Fantasma
+1 Duplicato di Carne
+1 Tutore Mistico
+1 Tutore Terreno
+1 Corda della Convocazione
+1 Zenit del Sole Verde
+1 Finale di Devastazione
+1 Invasione di Ikoria
+1 Evoluzione Mistica
+1 Neoforma
+1 Rimodellare
+1 Turbinio d'Invenzioni
+1 Fabbricare
+1 Trasmutare Artefatto
+1 Tezzeret il Cercatore
+1 Studio Ristico
+1 Remora Mistica
+1 Biblioteca Silvestre
+1 L'Unico Anello
+1 Squarcio Ciclonico
+1 Egida Feroce
+1 Forza di Volontà
+1 Forza della Negazione
+1 Canto del Cigno
+1 Un'Offerta Che Non Puoi Rifiutare
+1 Tempesta di Agitazione
+1 Passo Falso Mentale
+1 Disputa Mistica
+1 Velo dell'Estate
+1 Intervento Eroico
+1 Contromagia
+1 Negare
+1 Rapidità Ibrida
+1 Boseiju, Che Resiste
+1 Otawara, Città Fluttuante
+1 Torre di Comando
+1 Pozza Prolifica
+1 Foresta Pluviale Nebbiosa
+1 Isola Tropicale
+1 Sorgenti Rinvigorenti
+1 Costa di Yavimaya
+1 Boschetto Allagato
+1 Porto dell'Entroterra
+1 Sentiero del Canale di Corteccia
+1 Cascata delle Radici Oniriche
+1 Spiaggia Allagata
+1 Delta Inquinato
+1 Landa Ventosa
+1 Colline Boscose
+1 Laghetto Bollente
+1 Catacombe Verdeggianti
+1 Tomba Antica
+1 Culla di Gea
+1 Volta del Tesoro
+1 Zona di Emersione
+1 Colosseo Cefalide
+1 Yavimaya, Culla della Crescita
+1 Isola
+1 Foresta`;
+
+        // =========================================================================
+        // INITIALIZATION & PERSISTENCE
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAllFromStorage();
+            renderOpponentsGrid();
+            updateOpponentsOracleSummary();
+        });
+
+        function saveAllToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DECKS, JSON.stringify(state.decksLibrary));
+                if (state.activeDeckId) {
+                    localStorage.setItem(STORAGE_KEY_ACTIVE_ID, state.activeDeckId);
+                }
+                localStorage.setItem(STORAGE_KEY_OPPONENTS, JSON.stringify(state.opponents));
+            } catch (e) {
+                console.warn('Errore salvataggio localStorage:', e);
+            }
+        }
+
+        function loadAllFromStorage() {
+            try {
+                const savedApi = localStorage.getItem(STORAGE_KEY_API);
+                if (savedApi) {
+                    document.getElementById('gemini-api-key-input').value = savedApi;
+                }
+
+                const rawOpps = localStorage.getItem(STORAGE_KEY_OPPONENTS);
+                if (rawOpps) {
+                    const parsedOpps = JSON.parse(rawOpps);
+                    if (Array.isArray(parsedOpps) && parsedOpps.length === 3) {
+                        state.opponents = parsedOpps;
+                    }
+                }
+
+                const rawDecks = localStorage.getItem(STORAGE_KEY_DECKS);
+                const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE_ID);
+                if (rawDecks) {
+                    state.decksLibrary = JSON.parse(rawDecks) || {};
+                    updateSavedDecksDropdowns();
+                    const targetId = (activeId && state.decksLibrary[activeId]) ? activeId : Object.keys(state.decksLibrary)[0];
+                    if (targetId) {
+                        switchSavedDeck(targetId, false);
+                    }
+                }
+            } catch (e) {
+                console.warn('Errore caricamento localStorage:', e);
+            }
+        }
+
+        function updateSavedDecksDropdowns() {
+            const ids = Object.keys(state.decksLibrary);
+            const selects = [
+                document.getElementById('saved-decks-select'),
+                document.getElementById('saved-decks-select-mobile')
+            ];
+
+            selects.forEach(sel => {
+                if (!sel) return;
+                sel.innerHTML = '';
+                if (ids.length === 0) {
+                    sel.innerHTML = `<option value="" class="bg-obsidian">Nessun mazzo salvato</option>`;
+                    return;
+                }
+                ids.forEach(id => {
+                    const d = state.decksLibrary[id];
+                    const opt = document.createElement('option');
+                    opt.value = id;
+                    opt.className = 'bg-obsidian';
+                    opt.textContent = d.title || 'Mazzo Commander';
+                    if (id === state.activeDeckId) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            });
+        }
+
+        function switchSavedDeck(deckId, notify = true) {
+            const deckData = state.decksLibrary[deckId];
+            if (!deckData) return;
+
+            state.activeDeckId = deckId;
+            state.commanders = deckData.commanders || [];
+            state.fullDeck = deckData.fullDeck || [];
+            state.macroStrategy = deckData.macroStrategy || "";
+
+            document.getElementById('commander-input').value = deckData.commanderInput || '';
+            document.getElementById('decklist-input').value = deckData.decklistInput || '';
+            updateLineCount();
+
+            renderDeckDashboard();
+            resetGameTable();
+
+            if (state.macroStrategy) {
+                document.getElementById('macro-analysis-output').innerHTML = formatMarkdownToHTML(state.macroStrategy);
+            } else {
+                document.getElementById('macro-analysis-output').innerHTML = `<p class="text-slate-500 italic">Premi "Rivela Piano Vittoria" per far studiare all'Oracolo AI tutte le 100 carte del tuo mazzo.</p>`;
+            }
+
+            document.getElementById('btn-go-table').disabled = false;
+            updateSavedDecksDropdowns();
+            saveAllToStorage();
+            if (notify) showToast(`Mazzo attivo: ${deckData.title}`, 'info');
+        }
+
+        // =========================================================================
+        // UI HELPERS & NAVIGATION (DESKTOP + MOBILE APP BAR)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                info: 'bg-slatepanel/95 border-amber-400/50 text-amber-100',
+                success: 'bg-slatepanel/95 border-emerald-400/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+                warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl backdrop-blur-xl text-xs font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function switchView(viewName) {
+            if ((viewName === 'play') && state.fullDeck.length === 0 && state.commanders.length === 0) {
+                showToast('Evoca prima un mazzo (o usa Esempio Kinnan)!', 'warning');
+                return;
+            }
+
+            const views = {
+                deck: document.getElementById('view-deck'),
+                play: document.getElementById('view-play'),
+                opponents: document.getElementById('view-opponents')
+            };
+
+            Object.entries(views).forEach(([key, el]) => {
+                if (el) el.classList.toggle('hidden', key !== viewName);
+            });
+
+            // Desktop Tabs styling
+            const dTabs = {
+                deck: document.getElementById('dtab-deck'),
+                play: document.getElementById('dtab-play'),
+                opponents: document.getElementById('dtab-opponents')
+            };
+            Object.entries(dTabs).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === viewName) {
+                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-gradient-to-r from-amber-500/25 to-amber-600/15 text-amber-200 border border-amber-500/40 shadow flex items-center gap-1.5';
+                } else {
+                    btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5';
+                }
+            });
+
+            // Mobile Bottom Nav styling
+            const mTabs = {
+                deck: document.getElementById('mnav-deck'),
+                play: document.getElementById('mnav-play'),
+                opponents: document.getElementById('mnav-opponents')
+            };
+            Object.entries(mTabs).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === viewName) {
+                    btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl text-amber-300 bg-amber-500/15 border border-amber-500/30';
+                } else {
+                    btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400';
+                }
+            });
+
+            // Mostra Quick-Bar su mobile quando sei al tavolo o sugli avversari
+            const qBar = document.getElementById('mobile-quick-bar');
+            if (qBar) {
+                qBar.classList.toggle('hidden', viewName === 'deck');
+            }
+
+            if (viewName === 'play') renderAllGameZones();
+            if (viewName === 'opponents') renderOpponentsGrid();
+        }
+
+        function triggerMobileOracle() {
+            if (state.fullDeck.length === 0) {
+                showToast('Carica prima un mazzo!', 'warning');
+                return;
+            }
+            switchView('play');
+            setTimeout(() => {
+                const panel = document.getElementById('oracle-tactical-panel');
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                generateTurnTactics();
+            }, 120);
+        }
+
+        function focusMobileCardSearch() {
+            switchView('play');
+            setTimeout(() => {
+                const input = document.getElementById('deck-search-input');
+                if (input) {
+                    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    input.focus();
+                }
+            }, 100);
+        }
+
+        function updateLineCount() {
+            const lines = document.getElementById('decklist-input').value
+                .split('\n')
+                .map(l => l.trim())
+                .filter(l => l && !l.startsWith('//') && !l.startsWith('#'));
+            document.getElementById('line-counter').textContent = `${lines.length} righe`;
+        }
+
+        function loadSampleDeck(autoImport = false) {
+            document.getElementById('commander-input').value = SAMPLE_COMMANDER;
+            document.getElementById('decklist-input').value = SAMPLE_DECKLIST;
+            updateLineCount();
+            if (autoImport) {
+                importDeckFromScryfall();
+            } else {
+                showToast('Lista Commander in Italiano inserita!', 'info');
+            }
+        }
+
+        // =========================================================================
+        // CARD MODAL / MOBILE ACTION DRAWER
+        // =========================================================================
+        function openCardModal(card, zoneKey = null) {
+            if (!card) return;
+            document.getElementById('modal-card-img').src = card.image;
+            document.getElementById('modal-card-name').textContent = card.displayName;
+
+            const enLabel = document.getElementById('modal-card-en-name');
+            if (card.displayName.toLowerCase() !== card.name.toLowerCase()) {
+                enLabel.textContent = `Nome originale EN: ${card.name}`;
+                enLabel.classList.remove('hidden');
+            } else {
+                enLabel.classList.add('hidden');
+            }
+
+            document.getElementById('modal-card-mana').textContent = card.mana_cost ? `Costo: ${card.mana_cost} (CMC ${card.cmc})` : `CMC ${card.cmc}`;
+            document.getElementById('modal-card-type').textContent = card.printed_type_line || card.type_line;
+            document.getElementById('modal-card-oracle').textContent = card.oracle_text || '(Nessun testo Oracle)';
+
+            const actionsBox = document.getElementById('modal-card-actions');
+            actionsBox.innerHTML = '';
+
+            if (zoneKey && card.uid) {
+                const isCmd = state.commanders.some(c => c.name === card.name);
+                const buttons = [];
+
+                if (zoneKey !== 'battlefield') {
+                    buttons.push({ label: '⚔️ Gioca in Campo', cls: 'bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border-emerald-500/40', fn: () => { moveCard(card.uid, zoneKey, 'battlefield'); closeCardModal(); } });
+                }
+                if (zoneKey !== 'hand') {
+                    buttons.push({ label: '✋ Metti in Mano', cls: 'bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-200 border-cyan-500/40', fn: () => { moveCard(card.uid, zoneKey, 'hand'); closeCardModal(); } });
+                }
+                if (zoneKey !== 'graveyard') {
+                    buttons.push({ label: '🪦 Cimitero', cls: 'bg-rose-950/70 hover:bg-rose-900/80 text-rose-200 border-rose-500/40', fn: () => { moveCard(card.uid, zoneKey, 'graveyard'); closeCardModal(); } });
+                }
+                if (zoneKey !== 'exile') {
+                    buttons.push({ label: '🌀 Esilio', cls: 'bg-purple-950/70 hover:bg-purple-900/80 text-purple-200 border-purple-500/40', fn: () => { moveCard(card.uid, zoneKey, 'exile'); closeCardModal(); } });
+                }
+                if (isCmd && zoneKey !== 'commandZone') {
+                    buttons.push({ label: '👑 Zona Comando', cls: 'bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border-amber-500/40', fn: () => { moveCard(card.uid, zoneKey, 'commandZone'); closeCardModal(); } });
+                }
+                if (zoneKey !== 'library') {
+                    buttons.push({ label: '↺ Mescola Mazzo', cls: 'bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border-amber-500/35', fn: () => { moveCard(card.uid, zoneKey, 'library', 'shuffle'); closeCardModal(); } });
+                    buttons.push({ label: '↑ In Cima Mazzo', cls: 'bg-slatecard hover:bg-slate-700 text-slate-200 border-slate-600', fn: () => { moveCard(card.uid, zoneKey, 'library', 'top'); closeCardModal(); } });
+                    buttons.push({ label: '↓ In Fondo Mazzo', cls: 'bg-slatecard hover:bg-slate-700 text-slate-200 border-slate-600', fn: () => { moveCard(card.uid, zoneKey, 'library', 'bottom'); closeCardModal(); } });
+                }
+
+                buttons.forEach(b => {
+                    const btn = document.createElement('button');
+                    btn.className = `py-2 px-2.5 rounded-xl border text-xs font-bold transition ${b.cls}`;
+                    btn.textContent = b.label;
+                    btn.onclick = b.fn;
+                    actionsBox.appendChild(btn);
+                });
+            }
+
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'py-2 px-3 rounded-xl bg-obsidian hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 col-span-full sm:col-span-1';
+            closeBtn.textContent = 'Chiudi';
+            closeBtn.onclick = () => closeCardModal();
+            actionsBox.appendChild(closeBtn);
+
+            document.getElementById('card-modal').classList.remove('hidden');
+        }
+
+        function closeCardModal(event) {
+            if (!event || event.target.id === 'card-modal') {
+                document.getElementById('card-modal').classList.add('hidden');
+            }
+        }
+
+        function openCardModalByUid(uid, zoneName) {
+            const card = state[zoneName]?.find(c => c.uid === uid);
+            if (card) openCardModal(card, zoneName);
+        }
+
+        // =========================================================================
+        // SETTINGS, GEMINI API KEY & BACKUP JSON
+        // =========================================================================
+        function openSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal(event) {
+            if (!event || event.target.id === 'settings-modal') {
+                document.getElementById('settings-modal').classList.add('hidden');
+            }
+        }
+
+        function saveGeminiApiKey() {
+            const val = document.getElementById('gemini-api-key-input').value.trim();
+            localStorage.setItem(STORAGE_KEY_API, val);
+            showToast(val ? 'Chiave API Gemini salvata!' : 'Chiave API rimossa (uso chiave predefinita).', 'success');
+        }
+
+        function exportBackupJSON() {
+            const data = {
+                version: 2,
+                decksLibrary: state.decksLibrary,
+                activeDeckId: state.activeDeckId,
+                opponents: state.opponents
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mtg-commander-copilot-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON scaricato!', 'success');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.decksLibrary) {
+                        state.decksLibrary = { ...state.decksLibrary, ...parsed.decksLibrary };
+                    }
+                    if (Array.isArray(parsed.opponents) && parsed.opponents.length === 3) {
+                        state.opponents = parsed.opponents;
+                    }
+                    saveAllToStorage();
+                    updateSavedDecksDropdowns();
+                    const firstId = parsed.activeDeckId || Object.keys(state.decksLibrary)[0];
+                    if (firstId) switchSavedDeck(firstId, false);
+                    renderOpponentsGrid();
+                    showToast('Backup importato con successo!', 'success');
+                    closeSettingsModal();
+                } catch (err) {
+                    showToast('File JSON non valido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // SCRYFALL MULTILINGUAL RESOLUTION (ITALIAN + ENGLISH FALLBACK)
+        // =========================================================================
+        function parseDeckLine(rawLine) {
+            let line = rawLine.trim();
+            if (!line || line.startsWith('//') || line.startsWith('#') || /^(Deck|Mazzo|Commander|Comandante|Sideboard|Companion):?$/i.test(line)) {
+                return null;
+            }
+            const isCommanderTag = /\*CMDR\*/i.test(line);
+            line = line.replace(/\*CMDR\*/gi, '').replace(/\*F\*/gi, '').trim();
+
+            let qty = 1;
+            const qtyMatch = line.match(/^(\d+)x?\s+(.+)$/i);
+            if (qtyMatch) {
+                qty = parseInt(qtyMatch[1], 10);
+                line = qtyMatch[2].trim();
+            }
+            line = line.replace(/\s*[\(\[][A-Z0-9]{2,6}[\)\]]\s*[A-Z0-9★\-]*$/i, '').trim();
+            const searchName = line.split('//')[0].trim();
+            return { qty, name: line, searchName, isCommanderTag };
+        }
+
+        async function resolveSingleMultilingualCard(queryName) {
+            const headers = { 'Accept': 'application/json' };
+            const cleanQuery = queryName.replace(/"/g, '').trim();
+
+            let baseCard = null;
+            let italianPrinting = null;
+
+            try {
+                const qItExact = encodeURIComponent(`lang:it !"${cleanQuery}" include:extras`);
+                const resIt = await fetch(`https://api.scryfall.com/cards/search?q=${qItExact}&unique=cards`, { headers });
+                if (resIt.ok) {
+                    const dataIt = await resIt.json();
+                    if (dataIt.data?.length > 0) {
+                        italianPrinting = dataIt.data[0];
+                        baseCard = italianPrinting;
+                    }
+                }
+            } catch (_) {}
+
+            if (!baseCard) {
+                try {
+                    const qItFuzzy = encodeURIComponent(`lang:it "${cleanQuery}" include:extras`);
+                    const resItFuzzy = await fetch(`https://api.scryfall.com/cards/search?q=${qItFuzzy}&unique=cards`, { headers });
+                    if (resItFuzzy.ok) {
+                        const dataItFuzzy = await resItFuzzy.json();
+                        if (dataItFuzzy.data?.length > 0) {
+                            const exactMatch = dataItFuzzy.data.find(c =>
+                                (c.printed_name && c.printed_name.toLowerCase() === cleanQuery.toLowerCase()) ||
+                                (c.card_faces && c.card_faces[0]?.printed_name?.toLowerCase() === cleanQuery.toLowerCase())
+                            );
+                            italianPrinting = exactMatch || dataItFuzzy.data[0];
+                            baseCard = italianPrinting;
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            if (!baseCard) {
+                try {
+                    const resEn = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanQuery)}`, { headers });
+                    if (resEn.ok) baseCard = await resEn.json();
+                } catch (_) {}
+            }
+
+            if (!baseCard) {
+                try {
+                    const qAny = encodeURIComponent(`lang:any "${cleanQuery}" include:extras`);
+                    const resAny = await fetch(`https://api.scryfall.com/cards/search?q=${qAny}&unique=cards`, { headers });
+                    if (resAny.ok) {
+                        const dataAny = await resAny.json();
+                        if (dataAny.data?.length > 0) baseCard = dataAny.data[0];
+                    }
+                } catch (_) {}
+            }
+
+            if (!baseCard) return null;
+
+            if (!italianPrinting && baseCard.oracle_id) {
+                try {
+                    const qOracleIt = encodeURIComponent(`oracle_id:${baseCard.oracle_id} lang:it`);
+                    const resOracleIt = await fetch(`https://api.scryfall.com/cards/search?q=${qOracleIt}&unique=prints`, { headers });
+                    if (resOracleIt.ok) {
+                        const dataOracleIt = await resOracleIt.json();
+                        if (dataOracleIt.data?.length > 0) {
+                            italianPrinting = dataOracleIt.data.find(c => c.printed_name && (c.image_uris || c.card_faces?.[0]?.image_uris)) || dataOracleIt.data[0];
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            return normalizeMultilingualScryfallCard(baseCard, italianPrinting);
+        }
+
+        function normalizeMultilingualScryfallCard(baseCard, itCard) {
+            const preferred = itCard || baseCard;
+            let displayName = baseCard.name;
+            if (itCard) {
+                if (itCard.printed_name) displayName = itCard.printed_name;
+                else if (itCard.card_faces?.[0]?.printed_name) {
+                    displayName = itCard.card_faces.map(f => f.printed_name || f.name).join(' // ');
+                }
+            }
+
+            let image = 'https://placehold.co/488x680/0d121d/d4af37?text=Carta+MTG';
+            if (preferred.image_uris?.normal) image = preferred.image_uris.normal;
+            else if (preferred.card_faces?.[0]?.image_uris?.normal) image = preferred.card_faces[0].image_uris.normal;
+            else if (baseCard.image_uris?.normal) image = baseCard.image_uris.normal;
+            else if (baseCard.card_faces?.[0]?.image_uris?.normal) image = baseCard.card_faces[0].image_uris.normal;
+
+            let oracle_text = baseCard.oracle_text || '';
+            if (!oracle_text && baseCard.card_faces) {
+                oracle_text = baseCard.card_faces.map(f => `${f.name}: ${f.oracle_text || ''}`).join('\n---\n');
+            }
+            if (itCard?.printed_text && itCard.printed_text !== oracle_text) {
+                oracle_text = `${itCard.printed_text}\n\n[Oracle EN]: ${oracle_text}`;
+            }
+
+            let mana_cost = baseCard.mana_cost || '';
+            if (!mana_cost && baseCard.card_faces?.[0]?.mana_cost) {
+                mana_cost = baseCard.card_faces[0].mana_cost;
+            }
+
+            return {
+                name: baseCard.name,
+                displayName,
+                mana_cost,
+                cmc: baseCard.cmc ?? 0,
+                type_line: baseCard.type_line || '',
+                printed_type_line: itCard?.printed_type_line || baseCard.type_line || '',
+                oracle_text,
+                color_identity: baseCard.color_identity || [],
+                image
+            };
+        }
+
+        async function importDeckFromScryfall() {
+            const rawText = document.getElementById('decklist-input').value;
+            const cmdInput = document.getElementById('commander-input').value.trim();
+
+            const parsedEntries = [];
+            const commanderNames = [];
+
+            if (cmdInput) {
+                cmdInput.split(/\s*(?:\/\/|&|\+)\s*/).forEach(part => {
+                    const clean = parseDeckLine(part);
+                    if (clean) {
+                        commanderNames.push(clean.searchName.toLowerCase());
+                        parsedEntries.push({ qty: 1, name: clean.name, searchName: clean.searchName, isCommanderTag: true });
+                    }
+                });
+            }
+
+            rawText.split('\n').forEach(rawLine => {
+                const entry = parseDeckLine(rawLine);
+                if (!entry) return;
+                if (entry.isCommanderTag) commanderNames.push(entry.searchName.toLowerCase());
+                if (commanderNames.includes(entry.searchName.toLowerCase()) && parsedEntries.some(e => e.searchName.toLowerCase() === entry.searchName.toLowerCase())) {
+                    return;
+                }
+                parsedEntries.push(entry);
+            });
+
+            if (parsedEntries.length === 0) {
+                showToast('Inserisci almeno una carta nella lista!', 'warning');
+                return;
+            }
+
+            const btnImport = document.getElementById('btn-import-deck');
+            const progressBox = document.getElementById('import-progress-box');
+            const progressBar = document.getElementById('import-progress-bar');
+            const progressText = document.getElementById('import-status-text');
+            const progressPct = document.getElementById('import-percent');
+            const missingBox = document.getElementById('missing-cards-box');
+            const missingList = document.getElementById('missing-cards-list');
+
+            btnImport.disabled = true;
+            btnImport.classList.add('opacity-60');
+            progressBox.classList.remove('hidden');
+            missingBox.classList.add('hidden');
+            missingList.innerHTML = '';
+
+            const uniqueQueryNames = [...new Set(parsedEntries.map(e => e.searchName))];
+            const resolvedMap = new Map();
+            const notFound = [];
+            const CONCURRENCY = 4;
+            let completed = 0;
+
+            try {
+                for (let i = 0; i < uniqueQueryNames.length; i += CONCURRENCY) {
+                    const chunk = uniqueQueryNames.slice(i, i + CONCURRENCY);
+                    await Promise.all(chunk.map(async (qName) => {
+                        const cardObj = await resolveSingleMultilingualCard(qName);
+                        if (cardObj) resolvedMap.set(qName.toLowerCase(), cardObj);
+                        else notFound.push(qName);
+
+                        completed++;
+                        const pct = Math.round((completed / uniqueQueryNames.length) * 100);
+                        progressBar.style.width = `${pct}%`;
+                        progressPct.textContent = `${pct}%`;
+                        progressText.textContent = `Scryfall IT (${completed}/${uniqueQueryNames.length}): ${qName}`;
+                    }));
+                    if (i + CONCURRENCY < uniqueQueryNames.length) await new Promise(r => setTimeout(r, 130));
+                }
+
+                const loadedCommanders = [];
+                const loaded99 = [];
+                let uidCounter = 1;
+
+                parsedEntries.forEach(entry => {
+                    const cardInfo = resolvedMap.get(entry.searchName.toLowerCase());
+                    if (!cardInfo) return;
+                    const isCmd = entry.isCommanderTag || commanderNames.includes(entry.searchName.toLowerCase());
+                    for (let q = 0; q < entry.qty; q++) {
+                        const instance = {
+                            ...cardInfo,
+                            uid: `card_${uidCounter++}_${Math.random().toString(36).substring(2, 6)}`
+                        };
+                        if (isCmd && loadedCommanders.length < 2) loadedCommanders.push(instance);
+                        else loaded99.push(instance);
+                    }
+                });
+
+                if (loadedCommanders.length === 0 && loaded99.length > 0) {
+                    const legIdx = loaded99.findIndex(c => c.type_line.includes('Legendary') && (c.type_line.includes('Creature') || c.oracle_text.includes('can be your commander')));
+                    if (legIdx !== -1) loadedCommanders.push(loaded99.splice(legIdx, 1)[0]);
+                }
+
+                const deckTitle = loadedCommanders.length > 0
+                    ? loadedCommanders.map(c => c.displayName).join(' // ')
+                    : 'Mazzo Commander';
+                const deckId = deckTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40) || `deck_${Date.now()}`;
+
+                state.activeDeckId = deckId;
+                state.commanders = loadedCommanders;
+                state.fullDeck = loaded99;
+                state.macroStrategy = "";
+
+                state.decksLibrary[deckId] = {
+                    id: deckId,
+                    title: deckTitle,
+                    commanderInput: cmdInput,
+                    decklistInput: rawText,
+                    commanders: loadedCommanders,
+                    fullDeck: loaded99,
+                    macroStrategy: ""
+                };
+
+                if (notFound.length > 0) {
+                    missingBox.classList.remove('hidden');
+                    notFound.forEach(name => {
+                        const li = document.createElement('li');
+                        li.textContent = name;
+                        missingList.appendChild(li);
+                    });
+                }
+
+                renderDeckDashboard();
+                resetGameTable();
+                updateSavedDecksDropdowns();
+                saveAllToStorage();
+
+                document.getElementById('btn-go-table').disabled = false;
+                showToast(`Mazzo "${deckTitle}" evocato (${loadedCommanders.length + loaded99.length} carte)!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast(`Errore caricamento: ${err.message}`, 'error');
+            } finally {
+                btnImport.disabled = false;
+                btnImport.classList.remove('opacity-60');
+                setTimeout(() => progressBox.classList.add('hidden'), 1400);
+            }
+        }
+
+        // =========================================================================
+        // DECK DASHBOARD RENDERING
+        // =========================================================================
+        function renderDeckDashboard() {
+            document.getElementById('deck-empty-state').classList.add('hidden');
+            document.getElementById('deck-dashboard').classList.remove('hidden');
+
+            const allCards = [...state.commanders, ...state.fullDeck];
+            const cmd = state.commanders[0];
+
+            if (cmd) {
+                document.getElementById('commander-preview-img').src = cmd.image;
+                document.getElementById('deck-title-display').textContent = state.commanders.map(c => c.displayName).join(' // ');
+            } else {
+                document.getElementById('commander-preview-img').src = 'https://placehold.co/488x680/0d121d/d4af37?text=Comandante';
+                document.getElementById('deck-title-display').textContent = 'Mazzo Commander';
+            }
+
+            const colorSet = new Set();
+            allCards.forEach(c => (c.color_identity || []).forEach(col => colorSet.add(col)));
+            const pipContainer = document.getElementById('color-identity-badges');
+            pipContainer.innerHTML = '';
+            if (colorSet.size === 0) {
+                pipContainer.innerHTML = `<span class="wubrg-pip pip-C">C</span>`;
+            } else {
+                ['W', 'U', 'B', 'R', 'G'].forEach(c => {
+                    if (colorSet.has(c)) pipContainer.innerHTML += `<span class="wubrg-pip pip-${c}">${c}</span>`;
+                });
+            }
+
+            let lands = 0, artifacts = 0, spells = 0, permanents = 0;
+            let totalCmc = 0, nonLandCount = 0;
+            const curveBuckets = [0, 0, 0, 0, 0, 0, 0];
+
+            allCards.forEach(card => {
+                const t = card.type_line.toLowerCase();
+                if (t.includes('land')) {
+                    lands++;
+                } else {
+                    nonLandCount++;
+                    totalCmc += card.cmc;
+                    curveBuckets[Math.min(6, Math.floor(card.cmc))]++;
+                    if (t.includes('artifact')) artifacts++;
+                    else if (t.includes('instant') || t.includes('sorcery')) spells++;
+                    else permanents++;
+                }
+            });
+
+            const avgCmc = nonLandCount > 0 ? (totalCmc / nonLandCount).toFixed(2) : '0.00';
+            document.getElementById('deck-counts-subtitle').textContent = `${allCards.length} carte totali • CMC Medio: ${avgCmc}`;
+            document.getElementById('avg-cmc-badge').textContent = `CMC: ${avgCmc}`;
+            document.getElementById('stat-lands').textContent = lands;
+            document.getElementById('stat-artifacts').textContent = artifacts;
+            document.getElementById('stat-spells').textContent = spells;
+            document.getElementById('stat-permanents').textContent = permanents;
+
+            const maxBucket = Math.max(...curveBuckets, 1);
+            const curveContainer = document.getElementById('mana-curve-bars');
+            curveContainer.innerHTML = '';
+            curveBuckets.forEach((count, idx) => {
+                const heightPct = Math.round((count / maxBucket) * 100);
+                const label = idx === 6 ? '6+' : idx;
+                curveContainer.innerHTML += `
+                    <div class="flex flex-col items-center h-full justify-end">
+                        <span class="text-[10px] text-amber-200/80 font-mono mb-1">${count}</span>
+                        <div class="w-full bg-abyss rounded-t-lg border border-amber-500/20 flex items-end h-14 overflow-hidden">
+                            <div class="w-full bg-gradient-to-t from-amber-600 via-amber-400 to-purple-400 rounded-t-md transition-all duration-500" style="height: ${heightPct}%"></div>
+                        </div>
+                        <span class="text-[11px] font-mono font-bold text-slate-300 mt-1">${label}</span>
+                    </div>
+                `;
+            });
+
+            renderDeckCardsGrid();
+        }
+
+        function renderDeckCardsGrid() {
+            const grid = document.getElementById('deck-cards-grid');
+            if (!grid) return;
+            const filterVal = (document.getElementById('deck-grid-filter')?.value || '').trim().toLowerCase();
+            const allCards = [...state.commanders, ...state.fullDeck];
+
+            const filtered = filterVal
+                ? allCards.filter(c =>
+                    c.displayName.toLowerCase().includes(filterVal) ||
+                    c.name.toLowerCase().includes(filterVal) ||
+                    c.printed_type_line.toLowerCase().includes(filterVal)
+                )
+                : allCards;
+
+            grid.innerHTML = '';
+            filtered.forEach(card => {
+                const showSub = card.displayName.toLowerCase() !== card.name.toLowerCase();
+                const div = document.createElement('div');
+                div.className = 'mtg-card-frame p-1.5 cursor-pointer flex flex-col gap-1.5';
+                div.onclick = () => openCardModal(card);
+                div.innerHTML = `
+                    <div class="relative rounded-lg overflow-hidden">
+                        <img src="${card.image}" alt="${card.displayName}" loading="lazy" class="w-full h-auto object-cover">
+                        ${card.mana_cost ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-abyss/85 backdrop-blur text-[9px] font-mono font-bold text-amber-200 border border-amber-500/30">${card.mana_cost}</span>` : ''}
+                    </div>
+                    <div class="px-1 pb-0.5">
+                        <p class="text-[11px] font-semibold text-slate-100 truncate" title="${card.displayName}">${card.displayName}</p>
+                        ${showSub ? `<p class="text-[9px] text-slate-500 truncate">${card.name}</p>` : ''}
+                    </div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        // =========================================================================
+        // GAME TABLE & ZONES MANAGEMENT
+        // =========================================================================
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function resetGameTable() {
+            state.library = shuffleArray(state.fullDeck);
+            state.hand = [];
+            state.battlefield = [];
+            state.graveyard = [];
+            state.exile = [];
+            state.commandZone = [...state.commanders];
+            state.commanderCasts = 0;
+            state.commanderDamage = 0;
+            state.turn = 1;
+            state.life = 40;
+            state.availableMana = 0;
+            state.mulligans = 0;
+
+            updateCountersUI();
+            renderAllGameZones();
+        }
+
+        function drawOpeningHand() {
+            resetGameTable();
+            drawCards(7, false);
+            showToast('Nuova mano iniziale di 7 carte pescata!', 'info');
+        }
+
+        function londonMulligan() {
+            state.mulligans++;
+            state.library = shuffleArray(state.fullDeck);
+            state.hand = [];
+            state.battlefield = [];
+            state.graveyard = [];
+            state.exile = [];
+            state.commandZone = [...state.commanders];
+            state.turn = 1;
+            state.availableMana = 0;
+            drawCards(7, false);
+            updateCountersUI();
+            showToast(`Mulligan #${state.mulligans}: pescate 7 carte.`, 'warning');
+        }
+
+        function drawCards(count = 1, notify = true) {
+            if (state.library.length === 0) {
+                showToast('Il grimorio è vuoto!', 'warning');
+                return;
+            }
+            const drawn = state.library.splice(0, count);
+            state.hand.push(...drawn);
+            renderAllGameZones();
+            if (notify && drawn.length === 1) {
+                showToast(`Hai pescato: ${drawn[0].displayName}`, 'info');
+            }
+        }
+
+        function nextTurn() {
+            state.turn++;
+            recalcManaFromBoard();
+            drawCards(1, true);
+            updateCountersUI();
+        }
+
+        function changeTurn(delta) {
+            state.turn = Math.max(1, state.turn + delta);
+            updateCountersUI();
+        }
+
+        function changeLife(delta) {
+            state.life += delta;
+            updateCountersUI();
+        }
+
+        function changeCmdDamage(delta) {
+            state.commanderDamage = Math.max(0, state.commanderDamage + delta);
+            updateCountersUI();
+        }
+
+        function adjustCmdTax(delta) {
+            state.commanderCasts = Math.max(0, state.commanderCasts + delta);
+            updateCountersUI();
+        }
+
+        function adjustMana(delta) {
+            state.availableMana = Math.max(0, state.availableMana + delta);
+            updateCountersUI();
+        }
+
+        function recalcManaFromBoard() {
+            let mana = 0;
+            state.battlefield.forEach(c => {
+                const t = c.type_line.toLowerCase();
+                const o = c.oracle_text.toLowerCase();
+                if (t.includes('land')) {
+                    mana += (c.name === 'Ancient Tomb' || c.name === "Gaea's Cradle") ? 2 : 1;
+                } else if (o.includes('add {c}{c}{c}')) mana += 3;
+                else if (o.includes('add {c}{c}')) mana += 2;
+                else if (o.includes('add {') || o.includes('add one mana')) mana += 1;
+            });
+            state.availableMana = mana;
+            updateCountersUI();
+        }
+
+        function updateCountersUI() {
+            document.getElementById('header-turn-val').textContent = state.turn;
+            document.getElementById('life-counter').textContent = state.life;
+            document.getElementById('mana-counter').textContent = state.availableMana;
+            document.getElementById('cmd-damage-counter').textContent = state.commanderDamage;
+            document.getElementById('mulligan-count').textContent = state.mulligans;
+            const taxStr = `+${state.commanderCasts * 2}`;
+            document.getElementById('cmd-tax-val').textContent = taxStr;
+            document.getElementById('cmd-tax-badge').textContent = taxStr;
+        }
+
+        function moveCard(uid, fromZone, toZone, libraryPosition = 'shuffle') {
+            const sourceArr = state[fromZone];
+            if (!Array.isArray(sourceArr)) return;
+            const idx = sourceArr.findIndex(c => c.uid === uid);
+            if (idx === -1) return;
+
+            const [card] = sourceArr.splice(idx, 1);
+
+            if (fromZone === 'commandZone' && toZone === 'battlefield') {
+                state.commanderCasts++;
+                updateCountersUI();
+            }
+
+            if (toZone === 'library') {
+                if (libraryPosition === 'top') {
+                    state.library.unshift(card);
+                    showToast(`${card.displayName} in CIMA al grimorio.`, 'info');
+                } else if (libraryPosition === 'bottom') {
+                    state.library.push(card);
+                    showToast(`${card.displayName} in FONDO al grimorio.`, 'info');
+                } else {
+                    state.library.push(card);
+                    state.library = shuffleArray(state.library);
+                    showToast(`${card.displayName} mescolata nel grimorio.`, 'info');
+                }
+            } else {
+                state[toZone].push(card);
+            }
+
+            if (toZone === 'battlefield' && card.type_line.toLowerCase().includes('land')) {
+                state.availableMana += 1;
+                updateCountersUI();
+            }
+
+            renderAllGameZones();
+        }
+
+        function findCardZoneAndInstance(uid) {
+            const zones = [
+                { key: 'hand', label: 'Mano', badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/35' },
+                { key: 'battlefield', label: 'Campo', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35' },
+                { key: 'graveyard', label: 'Cimitero', badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/35' },
+                { key: 'exile', label: 'Esilio', badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/35' },
+                { key: 'library', label: 'Grimorio', badgeClass: 'bg-slate-800 text-slate-300 border-slate-700' },
+                { key: 'commandZone', label: 'Comando', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/35' }
+            ];
+            for (const z of zones) {
+                const found = state[z.key]?.find(c => c.uid === uid);
+                if (found) return { card: found, zone: z };
+            }
+            return null;
+        }
+
+        function quickSelectDeckCard(uid, targetZone = 'hand') {
+            const located = findCardZoneAndInstance(uid);
+            if (!located) return;
+            if (located.zone.key === targetZone) {
+                showToast(`${located.card.displayName} è già in ${located.zone.label}.`, 'info');
+                return;
+            }
+            moveCard(uid, located.zone.key, targetZone, 'shuffle');
+        }
+
+        function toggleQuickDeckList() {
+            const container = document.getElementById('quick-deck-list-container');
+            const icon = document.getElementById('quick-deck-toggle-icon');
+            const isHidden = container.classList.contains('hidden');
+            container.classList.toggle('hidden', !isHidden);
+            icon.textContent = isHidden ? '▾' : '▸';
+        }
+
+        function renderQuickDeckList() {
+            const container = document.getElementById('quick-deck-list-container');
+            const badge = document.getElementById('quick-deck-total-badge');
+            if (!container) return;
+
+            const allEntries = [
+                ...state.commandZone.map(c => ({ card: c, zoneKey: 'commandZone', zoneLabel: 'Comando', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/35' })),
+                ...state.hand.map(c => ({ card: c, zoneKey: 'hand', zoneLabel: 'Mano', badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/35' })),
+                ...state.battlefield.map(c => ({ card: c, zoneKey: 'battlefield', zoneLabel: 'Campo', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35' })),
+                ...state.graveyard.map(c => ({ card: c, zoneKey: 'graveyard', zoneLabel: 'Cimitero', badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/35' })),
+                ...state.exile.map(c => ({ card: c, zoneKey: 'exile', zoneLabel: 'Esilio', badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/35' })),
+                ...state.library.map(c => ({ card: c, zoneKey: 'library', zoneLabel: 'Grimorio', badgeClass: 'bg-slate-800 text-slate-300 border-slate-700' }))
+            ];
+
+            if (badge) badge.textContent = allEntries.length;
+
+            const filterText = (document.getElementById('quick-deck-filter')?.value || '').trim().toLowerCase();
+            const zoneFilter = document.getElementById('quick-deck-zone-filter')?.value || 'all';
+
+            const filtered = allEntries.filter(item => {
+                if (zoneFilter !== 'all' && item.zoneKey !== zoneFilter) return false;
+                if (!filterText) return true;
+                const c = item.card;
+                return (
+                    c.displayName.toLowerCase().includes(filterText) ||
+                    c.name.toLowerCase().includes(filterText) ||
+                    (c.printed_type_line || '').toLowerCase().includes(filterText) ||
+                    String(c.cmc) === filterText
+                );
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-3 text-xs text-slate-500 italic text-center">Nessuna carta trovata.</div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            filtered.slice(0, 120).forEach(({ card, zoneKey, zoneLabel, badgeClass }) => {
+                const row = document.createElement('div');
+                row.className = 'px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-slatecard/80 transition text-xs';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold shrink-0 ${badgeClass}">${zoneLabel}</span>
+                        <button type="button" onclick="openCardModalByUid('${card.uid}', '${zoneKey}')" class="font-semibold text-slate-100 hover:text-amber-300 truncate text-left">
+                            ${card.displayName}
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        ${zoneKey !== 'hand' ? `<button type="button" onclick="quickSelectDeckCard('${card.uid}', 'hand')" class="px-2 py-0.5 rounded bg-cyan-600/25 hover:bg-cyan-600/45 text-cyan-200 border border-cyan-500/35 text-[10px] font-semibold">→ Mano</button>` : ''}
+                        ${zoneKey !== 'battlefield' ? `<button type="button" onclick="quickSelectDeckCard('${card.uid}', 'battlefield')" class="px-2 py-0.5 rounded bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border border-emerald-500/35 text-[10px] font-semibold">→ Campo</button>` : ''}
+                        ${zoneKey !== 'library' ? `<button type="button" onclick="moveCard('${card.uid}', '${zoneKey}', 'library', 'shuffle')" class="px-1.5 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[10px] font-semibold">↺ Mazzo</button>` : ''}
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function filterDeckSearch() {
+            const query = document.getElementById('deck-search-input').value.trim().toLowerCase();
+            const dropdown = document.getElementById('deck-search-results');
+
+            if (!query) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            const seen = new Set();
+            const matches = state.library.filter(c => {
+                if (seen.has(c.displayName)) return false;
+                if (
+                    c.displayName.toLowerCase().includes(query) ||
+                    c.name.toLowerCase().includes(query) ||
+                    c.printed_type_line.toLowerCase().includes(query)
+                ) {
+                    seen.add(c.displayName);
+                    return true;
+                }
+                return false;
+            }).slice(0, 15);
+
+            dropdown.innerHTML = '';
+            if (matches.length === 0) {
+                dropdown.innerHTML = `<div class="p-3 text-xs text-slate-400">Nessuna carta nel grimorio per "${query}"</div>`;
+            } else {
+                matches.forEach(card => {
+                    const row = document.createElement('div');
+                    row.className = 'p-2.5 flex items-center justify-between gap-2 hover:bg-slatecard transition';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="openCardModalByUid('${card.uid}', 'library')">
+                            <img src="${card.image}" class="w-9 h-12 rounded-lg object-cover border border-amber-500/30">
+                            <div class="truncate">
+                                <p class="text-xs font-bold text-white truncate">${card.displayName}</p>
+                                <p class="text-[10px] font-mono text-amber-300/90 truncate">${card.mana_cost || 'Terra'} • ${card.printed_type_line}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="pickFromLibrary('${card.uid}', 'hand')" class="px-2.5 py-1.5 rounded-lg bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-200 border border-cyan-500/40 text-[11px] font-bold">
+                                + Mano
+                            </button>
+                            <button onclick="pickFromLibrary('${card.uid}', 'battlefield')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold">
+                                + Campo
+                            </button>
+                        </div>
+                    `;
+                    dropdown.appendChild(row);
+                });
+            }
+            dropdown.classList.remove('hidden');
+        }
+
+        function pickFromLibrary(uid, targetZone) {
+            moveCard(uid, 'library', targetZone);
+            clearDeckSearch();
+        }
+
+        function clearDeckSearch() {
+            document.getElementById('deck-search-input').value = '';
+            document.getElementById('deck-search-results').classList.add('hidden');
+        }
+
+        function renderAllGameZones() {
+            document.getElementById('library-count').textContent = state.library.length;
+            document.getElementById('hand-count-badge').textContent = state.hand.length;
+            document.getElementById('dtab-hand-badge').textContent = state.hand.length;
+            document.getElementById('mnav-hand-badge').textContent = state.hand.length;
+            document.getElementById('battlefield-count-badge').textContent = state.battlefield.length;
+            document.getElementById('graveyard-count-badge').textContent = state.graveyard.length;
+            document.getElementById('exile-count-badge').textContent = state.exile.length;
+
+            // 1. Command Zone
+            const cmdContainer = document.getElementById('command-zone-cards');
+            cmdContainer.innerHTML = '';
+            if (state.commandZone.length === 0) {
+                cmdContainer.innerHTML = `<p class="text-[11px] text-emerald-400 italic bg-obsidian/70 p-2.5 rounded-xl border border-emerald-500/20 text-center">Comandante già schierato</p>`;
+            } else {
+                state.commandZone.forEach(cmd => {
+                    cmdContainer.innerHTML += `
+                        <div class="mtg-card-frame foil-shimmer p-2 flex flex-col gap-1.5">
+                            <div class="relative rounded-lg overflow-hidden cursor-pointer" onclick="openCardModalByUid('${cmd.uid}', 'commandZone')">
+                                <img src="${cmd.image}" alt="${cmd.displayName}" class="w-full h-auto object-cover rounded-lg">
+                            </div>
+                            <p class="text-[11px] font-serif font-bold text-amber-200 truncate text-center">${cmd.displayName}</p>
+                            <button onclick="moveCard('${cmd.uid}', 'commandZone', 'battlefield')" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-amber-500/30 to-amber-600/20 hover:from-amber-500/45 hover:to-amber-600/35 text-amber-200 border border-amber-500/45 text-[11px] font-bold transition">
+                                ⚡ Evoca in Campo
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+
+            // 2. Hand
+            const handGrid = document.getElementById('hand-zone-grid');
+            handGrid.innerHTML = '';
+            if (state.hand.length === 0) {
+                handGrid.innerHTML = `
+                    <div class="col-span-full flex items-center justify-center text-xs text-slate-500 border border-dashed border-cyan-500/20 rounded-xl p-6">
+                        La mano è vuota. Premi "Mano (7)" o cerca una carta sopra.
+                    </div>`;
+            } else {
+                state.hand.forEach(card => {
+                    handGrid.innerHTML += `
+                        <div class="mtg-card-frame p-2 flex flex-col justify-between gap-1.5">
+                            <div class="relative rounded-lg overflow-hidden cursor-pointer" onclick="openCardModalByUid('${card.uid}', 'hand')">
+                                <img src="${card.image}" alt="${card.displayName}" class="w-full h-auto object-cover rounded-lg">
+                                ${card.mana_cost ? `<span class="absolute top-1 right-1 px-1.5 py-0.2 rounded bg-abyss/85 text-[9px] font-mono font-bold text-cyan-200 border border-cyan-500/30">${card.mana_cost}</span>` : ''}
+                            </div>
+                            <p class="text-[11px] font-semibold text-slate-100 truncate px-0.5" title="${card.displayName}">${card.displayName}</p>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button onclick="moveCard('${card.uid}', 'hand', 'battlefield')" class="col-span-2 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[10px] font-bold">
+                                    Gioca
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'hand', 'graveyard')" title="Cimitero" class="py-1 rounded-lg bg-slatecard hover:bg-rose-900/60 text-slate-300 text-[10px]">
+                                    🪦
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1 pt-1 border-t border-slate-800">
+                                <button onclick="moveCard('${card.uid}', 'hand', 'library', 'shuffle')" title="Mescola nel grimorio" class="py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 text-[9px] font-semibold">
+                                    ↺ Mazzo
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'hand', 'library', 'top')" title="In cima al grimorio" class="py-0.5 rounded bg-slatecard hover:bg-slate-700 text-slate-300 text-[9px] font-semibold">
+                                    ↑ Cima
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'hand', 'library', 'bottom')" title="In fondo al grimorio" class="py-0.5 rounded bg-slatecard hover:bg-slate-700 text-slate-300 text-[9px] font-semibold">
+                                    ↓ Fondo
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // 3. Battlefield
+            const bfGrid = document.getElementById('battlefield-zone-grid');
+            bfGrid.innerHTML = '';
+            let bfLands = 0, bfNonLands = 0;
+
+            if (state.battlefield.length === 0) {
+                bfGrid.innerHTML = `
+                    <div class="col-span-full flex items-center justify-center text-xs text-slate-500 border border-dashed border-emerald-500/20 rounded-xl p-5">
+                        Nessun permanente schierato in campo.
+                    </div>`;
+            } else {
+                state.battlefield.forEach(card => {
+                    const isLand = card.type_line.toLowerCase().includes('land');
+                    if (isLand) bfLands++; else bfNonLands++;
+                    const isCmd = state.commanders.some(c => c.name === card.name);
+
+                    bfGrid.innerHTML += `
+                        <div class="mtg-card-frame ${isCmd ? 'foil-shimmer border-amber-400/60' : ''} p-2 flex flex-col justify-between gap-1.5">
+                            <div class="relative rounded-lg overflow-hidden cursor-pointer" onclick="openCardModalByUid('${card.uid}', 'battlefield')">
+                                <img src="${card.image}" alt="${card.displayName}" class="w-full h-auto object-cover rounded-lg">
+                            </div>
+                            <p class="text-[11px] font-semibold text-slate-100 truncate px-0.5" title="${card.displayName}">${card.displayName}</p>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button onclick="moveCard('${card.uid}', 'battlefield', 'graveyard')" title="Cimitero" class="py-1 rounded bg-slatecard hover:bg-rose-900/60 text-slate-300 text-[10px]">
+                                    🪦
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'battlefield', 'exile')" title="Esilio" class="py-1 rounded bg-slatecard hover:bg-purple-900/60 text-slate-300 text-[10px]">
+                                    🌀
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'battlefield', '${isCmd ? 'commandZone' : 'hand'}')" title="${isCmd ? 'Zona Comando' : 'Mano'}" class="py-1 rounded bg-slatecard hover:bg-amber-900/60 text-amber-300 text-[10px]">
+                                    ${isCmd ? '👑' : '✋'}
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1 pt-1 border-t border-slate-800">
+                                <button onclick="moveCard('${card.uid}', 'battlefield', 'library', 'shuffle')" title="Mescola nel grimorio" class="py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 text-[9px] font-semibold">
+                                    ↺ Mazzo
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'battlefield', 'library', 'top')" title="In cima" class="py-0.5 rounded bg-slatecard hover:bg-slate-700 text-slate-300 text-[9px] font-semibold">
+                                    ↑ Cima
+                                </button>
+                                <button onclick="moveCard('${card.uid}', 'battlefield', 'library', 'bottom')" title="In fondo" class="py-0.5 rounded bg-slatecard hover:bg-slate-700 text-slate-300 text-[9px] font-semibold">
+                                    ↓ Fondo
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('bf-lands-count').textContent = bfLands;
+            document.getElementById('bf-nonlands-count').textContent = bfNonLands;
+
+            renderSimpleZoneList('graveyard', 'graveyard-list', 'Cimitero vuoto');
+            renderSimpleZoneList('exile', 'exile-list', 'Esilio vuoto');
+            renderQuickDeckList();
+        }
+
+        function renderSimpleZoneList(zoneKey, elementId, emptyText) {
+            const container = document.getElementById(elementId);
+            const items = state[zoneKey];
+            if (items.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 italic text-[11px]">${emptyText}</p>`;
+                return;
+            }
+            container.innerHTML = '';
+            items.forEach(card => {
+                container.innerHTML += `
+                    <div class="flex items-center justify-between gap-1.5 bg-obsidian/90 px-2.5 py-1.5 rounded-xl border border-slate-800">
+                        <span onclick="openCardModalByUid('${card.uid}', '${zoneKey}')" class="text-slate-200 hover:text-amber-300 cursor-pointer truncate pr-1 font-medium">${card.displayName}</span>
+                        <div class="flex items-center gap-1.5 shrink-0 text-[10px]">
+                            <button onclick="moveCard('${card.uid}', '${zoneKey}', 'hand')" class="text-cyan-400 hover:underline font-semibold">Mano</button>
+                            <button onclick="moveCard('${card.uid}', '${zoneKey}', 'library', 'shuffle')" class="text-amber-300 hover:underline font-semibold">↺ Mazzo</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // =========================================================================
+        // SCOUT AVVERSARI & MAZZO DINAMICO (3 AVVERSARI + SCRYFALL LIVE)
+        // =========================================================================
+        let oppSearchTimers = {};
+
+        function renderOpponentsGrid() {
+            const grid = document.getElementById('opponents-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            state.opponents.forEach((opp, idx) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'arcane-panel-crimson rounded-2xl p-4 flex flex-col gap-3.5';
+
+                const cmdHtml = opp.commander
+                    ? `
+                        <div class="flex items-center gap-3 bg-abyss/80 p-2.5 rounded-xl border border-rose-500/30">
+                            <img src="${opp.commander.image}" onclick='openCardModal(${JSON.stringify(opp.commander).replace(/'/g, "&#39;")})' class="w-14 h-20 rounded-lg object-cover border border-amber-500/40 cursor-pointer shrink-0">
+                            <div class="min-w-0 flex-1">
+                                <span class="text-[10px] font-mono uppercase tracking-wider text-rose-300">Comandante Avversario</span>
+                                <p class="font-serif text-sm font-bold text-white truncate">${opp.commander.displayName}</p>
+                                <p class="text-[11px] font-mono text-amber-300/90">${opp.commander.mana_cost || ''}</p>
+                                <button onclick="clearOpponentCommander(${idx})" class="mt-1 text-[10px] text-slate-400 hover:text-rose-300 underline">Cambia Comandante</button>
+                            </div>
+                        </div>
+                    `
+                    : `
+                        <div class="relative">
+                            <input id="opp-cmd-input-${idx}" type="text" oninput="searchScryfallForOpponent(${idx}, 'commander', this.value)"
+                                placeholder="👑 Cerca Comandante Avversario (es. Atraxa)..."
+                                class="w-full bg-abyss/90 border border-rose-500/30 focus:border-rose-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none">
+                            <div id="opp-cmd-results-${idx}" class="hidden absolute z-30 left-0 right-0 mt-1 bg-slatepanel border border-rose-500/40 rounded-xl shadow-2xl max-h-52 overflow-y-auto divide-y divide-slate-800"></div>
+                        </div>
+                    `;
+
+                const observedListHtml = opp.cards.length === 0
+                    ? `<p class="text-xs text-slate-500 italic text-center py-4 border border-dashed border-slate-800 rounded-xl">Nessuna carta giocata registrata per questo avversario.</p>`
+                    : opp.cards.map((c, cIdx) => {
+                        const zoneBadges = {
+                            battlefield: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35',
+                            graveyard: 'bg-rose-500/20 text-rose-300 border-rose-500/35',
+                            exile: 'bg-purple-500/20 text-purple-300 border-purple-500/35'
+                        };
+                        const zoneLabels = { battlefield: 'Campo', graveyard: 'Cimitero', exile: 'Esilio' };
+                        return `
+                            <div class="flex items-center justify-between gap-2 bg-abyss/85 px-2.5 py-2 rounded-xl border border-slate-800 hover:border-rose-500/35 transition">
+                                <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick='openCardModal(${JSON.stringify(c).replace(/'/g, "&#39;")})'>
+                                    <img src="${c.image}" class="w-7 h-10 rounded object-cover border border-slate-700 shrink-0">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-slate-100 truncate">${c.displayName}</p>
+                                        <span class="inline-block px-1.5 py-0.2 rounded border text-[9px] font-mono ${zoneBadges[c.zone] || zoneBadges.battlefield}">
+                                            ${zoneLabels[c.zone] || 'Campo'} • T${c.turnPlayed || 1}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <select onchange="changeOpponentCardZone(${idx}, ${cIdx}, this.value)" class="bg-slatecard border border-slate-700 rounded-lg px-1.5 py-1 text-[10px] text-slate-200 focus:outline-none">
+                                        <option value="battlefield" ${c.zone === 'battlefield' ? 'selected' : ''}>Campo</option>
+                                        <option value="graveyard" ${c.zone === 'graveyard' ? 'selected' : ''}>Cimitero</option>
+                                        <option value="exile" ${c.zone === 'exile' ? 'selected' : ''}>Esilio</option>
+                                    </select>
+                                    <button onclick="removeOpponentCard(${idx}, ${cIdx})" title="Rimuovi carta" class="w-6 h-6 rounded-lg bg-slatecard hover:bg-rose-900/70 text-slate-400 hover:text-rose-200 text-xs">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                cardEl.innerHTML = `
+                    <!-- Intestazione Avversario + Vita -->
+                    <div class="flex items-center justify-between gap-2 border-b border-rose-500/20 pb-2.5">
+                        <input type="text" value="${opp.name}" onchange="updateOpponentName(${idx}, this.value)"
+                            class="bg-transparent font-serif text-base font-bold text-rose-200 focus:outline-none focus:border-b focus:border-rose-400 w-36 truncate">
+                        <div class="flex items-center gap-1.5 bg-abyss px-2.5 py-1 rounded-xl border border-rose-500/30">
+                            <span class="text-[10px] text-slate-400">❤️</span>
+                            <button onclick="changeOpponentLife(${idx}, -1)" class="w-5 h-5 rounded bg-rose-950 text-rose-300 font-mono text-xs font-bold">-</button>
+                            <span class="font-mono text-sm font-bold text-white min-w-[1.6rem] text-center">${opp.life}</span>
+                            <button onclick="changeOpponentLife(${idx}, 1)" class="w-5 h-5 rounded bg-emerald-950 text-emerald-300 font-mono text-xs font-bold">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Comandante Avversario -->
+                    ${cmdHtml}
+
+                    <!-- Aggiungi Nuova Carta Giocata dall'Avversario (Turno per Turno) -->
+                    <div class="relative">
+                        <label class="block text-[10px] font-serif uppercase tracking-wider text-amber-300/90 mb-1">+ Registra Carta Giocata (Turno ${state.turn})</label>
+                        <input id="opp-card-input-${idx}" type="text" oninput="searchScryfallForOpponent(${idx}, 'card', this.value)"
+                            placeholder="Cerca carta giocata (es. Studio Ristico, Anello Solare)..."
+                            class="w-full bg-abyss/95 border border-amber-500/30 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none">
+                        <div id="opp-card-results-${idx}" class="hidden absolute z-30 left-0 right-0 mt-1 bg-slatepanel border border-amber-500/40 rounded-xl shadow-2xl max-h-60 overflow-y-auto divide-y divide-slate-800"></div>
+                    </div>
+
+                    <!-- Elenco Carte Osservate nel Mazzo Avversario -->
+                    <div class="flex-1 flex flex-col gap-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-400 font-medium">Carte osservate: <strong class="text-rose-300 font-mono">${opp.cards.length}</strong></span>
+                            <button onclick="exportOpponentDecklist(${idx})" class="text-amber-300 hover:underline font-medium">📋 Copia Lista</button>
+                        </div>
+                        <div class="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">
+                            ${observedListHtml}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(cardEl);
+            });
+
+            updateOpponentsOracleSummary();
+        }
+
+        function searchScryfallForOpponent(oppIdx, mode, query) {
+            const key = `${oppIdx}_${mode}`;
+            clearTimeout(oppSearchTimers[key]);
+
+            const resultsBox = document.getElementById(mode === 'commander' ? `opp-cmd-results-${oppIdx}` : `opp-card-results-${oppIdx}`);
+            const clean = query.trim();
+            if (clean.length < 2) {
+                resultsBox.classList.add('hidden');
+                return;
+            }
+
+            oppSearchTimers[key] = setTimeout(async () => {
+                resultsBox.innerHTML = `<div class="p-2.5 text-xs text-amber-300 animate-pulse">Ricerca su Scryfall...</div>`;
+                resultsBox.classList.remove('hidden');
+
+                try {
+                    const q = encodeURIComponent(`"${clean}" include:extras`);
+                    const res = await fetch(`https://api.scryfall.com/cards/search?q=${q}&unique=cards`);
+                    if (!res.ok) {
+                        resultsBox.innerHTML = `<div class="p-2.5 text-xs text-slate-400">Nessuna carta trovata per "${clean}"</div>`;
+                        return;
+                    }
+                    const data = await res.json();
+                    const cards = (data.data || []).slice(0, 7);
+
+                    resultsBox.innerHTML = '';
+                    cards.forEach(rawCard => {
+                        const normalized = normalizeMultilingualScryfallCard(rawCard, rawCard.lang === 'it' ? rawCard : null);
+                        const row = document.createElement('div');
+                        row.className = 'p-2 flex items-center justify-between gap-2 hover:bg-slatecard transition cursor-pointer';
+                        row.innerHTML = `
+                            <div class="flex items-center gap-2 min-w-0">
+                                <img src="${normalized.image}" class="w-8 h-11 rounded object-cover border border-slate-700 shrink-0">
+                                <div class="truncate">
+                                    <p class="text-xs font-bold text-white truncate">${normalized.displayName}</p>
+                                    <p class="text-[10px] font-mono text-slate-400 truncate">${normalized.mana_cost || 'Terra'} • ${normalized.printed_type_line}</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-1 rounded-lg bg-rose-600/30 text-rose-200 border border-rose-500/40 text-[10px] font-bold shrink-0">
+                                ${mode === 'commander' ? '+ Cmd' : '+ Aggiungi'}
+                            </span>
+                        `;
+                        row.onclick = async () => {
+                            // Risolvi versione italiana esatta al click
+                            const fullIt = await resolveSingleMultilingualCard(normalized.name) || normalized;
+                            if (mode === 'commander') {
+                                state.opponents[oppIdx].commander = fullIt;
+                                showToast(`Comandante ${state.opponents[oppIdx].name}: ${fullIt.displayName}`, 'info');
+                            } else {
+                                state.opponents[oppIdx].cards.unshift({
+                                    ...fullIt,
+                                    zone: 'battlefield',
+                                    turnPlayed: state.turn
+                                });
+                                showToast(`Registrata per ${state.opponents[oppIdx].name}: ${fullIt.displayName}`, 'warning');
+                            }
+                            saveAllToStorage();
+                            renderOpponentsGrid();
+                        };
+                        resultsBox.appendChild(row);
+                    });
+                } catch (e) {
+                    resultsBox.innerHTML = `<div class="p-2.5 text-xs text-rose-400">Errore ricerca Scryfall.</div>`;
+                }
+            }, 320);
+        }
+
+        function updateOpponentName(idx, val) {
+            state.opponents[idx].name = val.trim() || `Avversario ${idx + 1}`;
+            saveAllToStorage();
+            updateOpponentsOracleSummary();
+        }
+
+        function changeOpponentLife(idx, delta) {
+            state.opponents[idx].life += delta;
+            saveAllToStorage();
+            renderOpponentsGrid();
+        }
+
+        function clearOpponentCommander(idx) {
+            state.opponents[idx].commander = null;
+            saveAllToStorage();
+            renderOpponentsGrid();
+        }
+
+        function changeOpponentCardZone(oppIdx, cardIdx, newZone) {
+            state.opponents[oppIdx].cards[cardIdx].zone = newZone;
+            saveAllToStorage();
+            renderOpponentsGrid();
+        }
+
+        function removeOpponentCard(oppIdx, cardIdx) {
+            state.opponents[oppIdx].cards.splice(cardIdx, 1);
+            saveAllToStorage();
+            renderOpponentsGrid();
+        }
+
+        function resetOpponentsMatch() {
+            state.opponents.forEach(opp => {
+                opp.life = 40;
+                opp.cards = [];
+            });
+            saveAllToStorage();
+            renderOpponentsGrid();
+            showToast('Tavolo avversari resettato (comandanti mantenuti).', 'info');
+        }
+
+        function exportOpponentDecklist(idx) {
+            const opp = state.opponents[idx];
+            const lines = [];
+            if (opp.commander) lines.push(`1 ${opp.commander.displayName} *CMDR*`);
+            opp.cards.forEach(c => lines.push(`1 ${c.displayName}`));
+            if (lines.length === 0) {
+                showToast('Nessuna carta da esportare per questo avversario.', 'warning');
+                return;
+            }
+            const textArea = document.createElement('textarea');
+            textArea.value = lines.join('\n');
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            textArea.remove();
+            showToast(`Lista di ${opp.name} copiata negli appunti!`, 'success');
+        }
+
+        function updateOpponentsOracleSummary() {
+            let totalObserved = 0;
+            const activeSummaries = [];
+            state.opponents.forEach(opp => {
+                totalObserved += opp.cards.length;
+                if (opp.commander || opp.cards.length > 0) {
+                    const cmdName = opp.commander ? opp.commander.displayName : 'Cmd ignoto';
+                    activeSummaries.push(`${opp.name} (${cmdName}: ${opp.cards.length} carte)`);
+                }
+            });
+
+            const dBadge = document.getElementById('dtab-opp-badge');
+            const mBadge = document.getElementById('mnav-opp-badge');
+            if (dBadge) dBadge.textContent = totalObserved;
+            if (mBadge) {
+                mBadge.textContent = totalObserved;
+                mBadge.classList.toggle('hidden', totalObserved === 0);
+            }
+
+            const summaryEl = document.getElementById('oracle-opp-text');
+            if (summaryEl) {
+                summaryEl.textContent = activeSummaries.length > 0
+                    ? `🕵️ ${activeSummaries.join(' • ')}`
+                    : '🕵️ Nessuna minaccia avversaria registrata';
+            }
+        }
+
+        function recalculateTacticsFromOpponents() {
+            if (state.fullDeck.length === 0) {
+                showToast('Carica prima il tuo mazzo nella scheda 1!', 'warning');
+                return;
+            }
+            switchView('play');
+            setTimeout(() => {
+                const panel = document.getElementById('oracle-tactical-panel');
+                if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                generateTurnTactics();
+            }, 150);
+        }
+
+        // =========================================================================
+        // GEMINI AI ORACLE ENGINE (ITALIAN NAMES + OPPONENT BOARD ANALYSIS)
+        // =========================================================================
+        async function callGeminiAPI(systemPrompt, userQuery) {
+            const customKey = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+            const apiKey = customKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+                            await new Promise(r => setTimeout(r, delays[attempt]));
+                            continue;
+                        }
+                        throw new Error(`Errore API Gemini (${response.status}). Verifica la chiave API nelle Impostazioni se usi l'app fuori dalla chat.`);
+                    }
+
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Risposta vuota dall'Oracolo AI.");
+                    return text;
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+        }
+
+        function renderArcaneLoader(message) {
+            return `
+                <div class="flex flex-col items-center justify-center text-center py-8 gap-3">
+                    <div class="relative w-12 h-12 flex items-center justify-center">
+                        <div class="absolute inset-0 rounded-full border-2 border-dashed border-amber-400/70 rune-ring-outer"></div>
+                        <div class="absolute inset-1.5 rounded-full border-2 border-purple-400/80 border-t-transparent rune-ring-inner"></div>
+                        <span class="text-base">🔮</span>
+                    </div>
+                    <p class="font-serif text-xs sm:text-sm font-bold text-amber-200">${message}</p>
+                </div>
+            `;
+        }
+
+        function formatMarkdownToHTML(mdText) {
+            let html = mdText
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+
+            // Trasforma i titoli ### in schede visive eleganti
+            const sections = html.split(/^###\s+/gm);
+            if (sections.length > 1) {
+                let structuredHtml = '';
+                if (sections[0].trim()) {
+                    structuredHtml += `<div class="mb-3 text-slate-300">${formatInlineMarkdown(sections[0].trim())}</div>`;
+                }
+                for (let i = 1; i < sections.length; i++) {
+                    const lines = sections[i].split('\n');
+                    const title = lines.shift().trim();
+                    const body = lines.join('\n').trim();
+                    structuredHtml += `
+                        <div class="bg-obsidian/90 border border-amber-500/20 rounded-xl p-3.5 mb-2.5 shadow-inner">
+                            <h4 class="font-serif text-xs sm:text-sm font-bold text-amber-300 mb-1.5 flex items-center gap-1.5">
+                                <span class="text-purple-400">✦</span> ${title}
+                            </h4>
+                            <div class="text-xs sm:text-sm text-slate-200 leading-relaxed">${formatInlineMarkdown(body)}</div>
+                        </div>
+                    `;
+                }
+                return structuredHtml;
+            }
+
+            return formatInlineMarkdown(html);
+        }
+
+        function formatInlineMarkdown(text) {
+            return text
+                .replace(/\*\*(.+?)\*\*/g, '<strong class="text-amber-200 font-semibold">$1</strong>')
+                .replace(/\*(.+?)\*/g, '<em class="text-purple-200">$1</em>')
+                .replace(/^[\-\*]\s+(.+)$/gm, '<div class="flex items-start gap-2 my-1"><span class="text-amber-400 mt-0.5">▸</span><span>$1</span></div>')
+                .replace(/^(\d+)\.\s+(.+)$/gm, '<div class="flex items-start gap-2 my-1"><span class="text-cyan-400 font-mono font-bold">$1.</span><span>$2</span></div>')
+                .replace(/\n\n/g, '<div class="h-2"></div>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function formatCardIdentifierForAI(c) {
+            const hasDiff = c.displayName.toLowerCase() !== c.name.toLowerCase();
+            return hasDiff ? `${c.displayName} [${c.name}]` : c.displayName;
+        }
+
+        function buildCompactDeckSummary() {
+            const cmdNames = state.commanders.map(c => `${formatCardIdentifierForAI(c)} (${c.mana_cost}): ${c.oracle_text}`).join(' | ');
+            const nonLandCards = state.fullDeck
+                .filter(c => !c.type_line.toLowerCase().includes('land'))
+                .map(c => `${formatCardIdentifierForAI(c)} [${c.mana_cost}] (${c.printed_type_line.split('—')[0].trim()})`)
+                .join(', ');
+            const landCards = [...new Set(state.fullDeck
+                .filter(c => c.type_line.toLowerCase().includes('land'))
+                .map(c => formatCardIdentifierForAI(c)))].join(', ');
+
+            return `COMANDANTE: ${cmdNames}\nCARTE NON-TERRA NEL MAZZO: ${nonLandCards}\nTERRE: ${landCards}`;
+        }
+
+        function buildOpponentsSummaryForAI() {
+            const active = state.opponents.filter(o => o.commander || o.cards.length > 0);
+            if (active.length === 0) return 'Nessun dato specifico sugli avversari registrato.';
+
+            return active.map(opp => {
+                const cmdStr = opp.commander
+                    ? `${formatCardIdentifierForAI(opp.commander)} (${opp.commander.oracle_text.replace(/\n/g, ' ')})`
+                    : 'Non ancora rivelato';
+                const cardsStr = opp.cards.length > 0
+                    ? opp.cards.map(c => `${formatCardIdentifierForAI(c)} [${c.zone}, Turno ${c.turnPlayed || 1}]`).join(', ')
+                    : 'Nessuna carta osservata';
+                return `- ${opp.name} (Vita: ${opp.life}) | Comandante: ${cmdStr} | Carte osservate: ${cardsStr}`;
+            }).join('\n');
+        }
+
+        async function analyzeDeckStrategy() {
+            if (state.fullDeck.length === 0) {
+                showToast('Carica prima un mazzo!', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btn-analyze-macro');
+            const output = document.getElementById('macro-analysis-output');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> Analisi Arcana...`;
+            output.innerHTML = renderArcaneLoader('L\'Oracolo sta decifrando sinergie, combo infinite e tutori...');
+
+            const systemPrompt = `Sei un campione mondiale e deckbuilder esperto di Magic: The Gathering formato Commander (EDH e cEDH).
+REGOLA OBBLIGATORIA SULLA LINGUA: Rispondi interamente in ITALIANO e nomina SEMPRE le carte utilizzando il loro NOME UFFICIALE IN ITALIANO (il nome prima delle parentesi quadre). Non usare i nomi inglesi nel testo.
+Usa esattamente queste 4 sezioni con titoli ###:
+### 1. Archetipo & Identità del Mazzo
+### 2. Win Condition & Combo Principali
+### 3. Target Prioritari per i Tutori & Vantaggio Carte
+### 4. Mano Iniziale Ideale (Criteri di Keep)`;
+
+            try {
+                const responseText = await callGeminiAPI(systemPrompt, buildCompactDeckSummary());
+                state.macroStrategy = responseText;
+                output.innerHTML = formatMarkdownToHTML(responseText);
+                if (state.activeDeckId && state.decksLibrary[state.activeDeckId]) {
+                    state.decksLibrary[state.activeDeckId].macroStrategy = responseText;
+                    saveAllToStorage();
+                }
+                showToast('Piano Vittoria rivelato!', 'success');
+            } catch (err) {
+                output.innerHTML = `<p class="text-rose-400 text-xs">${err.message}</p>`;
+                showToast('Errore Oracolo AI.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>✨ Rivela Piano Vittoria</span>`;
+            }
+        }
+
+        async function generateTurnTactics() {
+            if (state.fullDeck.length === 0) {
+                showToast('Carica prima un mazzo!', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btn-get-tactics');
+            const output = document.getElementById('tactical-output');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> Calcolo...`;
+            output.innerHTML = renderArcaneLoader('Calcolo sequenze di mana, interazioni e contromosse agli avversari...');
+
+            const formatCardZone = (arr) => arr.length === 0
+                ? 'Nessuna'
+                : arr.map(c => `- ${formatCardIdentifierForAI(c)} (${c.mana_cost || 'Terra'} | ${c.printed_type_line}): ${c.oracle_text.replace(/\n/g, ' ')}`).join('\n');
+
+            const podContext = document.getElementById('pod-context').value;
+            const boardNotes = document.getElementById('board-notes').value.trim();
+
+            const remainingKeyCards = [...new Set(state.library
+                .filter(c => !c.type_line.toLowerCase().includes('basic land'))
+                .map(c => formatCardIdentifierForAI(c)))].slice(0, 60).join(', ');
+
+            const systemPrompt = `Sei un Co-Pilota Tattico di livello Pro Tour / cEDH per Magic: The Gathering Commander.
+REGOLA FONDAMENTALE: Rispondi interamente in ITALIANO e chiama SEMPRE tutte le carte con il loro NOME UFFICIALE IN ITALIANO (il nome riportato prima delle parentesi quadre).
+Analizza sia la mano/campo del giocatore sia i comandanti e le carte giocate dagli avversari per costruire la linea di vittoria più sicura ed esplosiva.
+Usa esattamente queste 4 sezioni con titoli ###:
+### 1. Mossa Immediata & Sequenza Ottimale (Questo Turno)
+### 2. Lettura Avversari & Minacce da Neutralizzare
+### 3. Piano Prossimi 2-3 Turni verso la Chiusura
+### 4. Outs & Target Prioritari da Cercare nel Grimorio`;
+
+            const userQuery = `STATO PARTITA ATTUALE:
+- Turno: ${state.turn}
+- Punti Vita: ${state.life} (Danni da Comandante subiti: ${state.commanderDamage}/21)
+- Mana Disponibile Stimato: ${state.availableMana}
+- Mulligan: ${state.mulligans}
+- Contesto Pod: ${podContext}
+- Note del giocatore: ${boardNotes || 'Nessuna'}
+
+AVVERSARI AL TAVOLO (Scout Dinamico):
+${buildOpponentsSummaryForAI()}
+
+ZONA COMANDO (Tassa attuale: +${state.commanderCasts * 2} mana):
+${formatCardZone(state.commandZone)}
+
+CARTE IN MANO (${state.hand.length}):
+${formatCardZone(state.hand)}
+
+CAMPO DI BATTAGLIA (${state.battlefield.length}):
+${formatCardZone(state.battlefield)}
+
+CIMITERO (${state.graveyard.length}):
+${state.graveyard.map(c => formatCardIdentifierForAI(c)).join(', ') || 'Vuoto'}
+
+CARTE ANCORA NEL GRIMORIO (${state.library.length} totali):
+${remainingKeyCards}
+
+${state.macroStrategy ? `PIANO VITTORIA DEL MAZZO:\n${state.macroStrategy}` : buildCompactDeckSummary()}`;
+
+            try {
+                const advice = await callGeminiAPI(systemPrompt, userQuery);
+                output.innerHTML = formatMarkdownToHTML(advice);
+                showToast('Strategia dell\'Oracolo aggiornata!', 'success');
+            } catch (err) {
+                output.innerHTML = `<p class="text-rose-400 text-xs">${err.message}</p>`;
+                showToast('Impossibile calcolare la tattica.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>⚡ Calcola Mossa Ottimale</span>`;
+            }
+        }
+    </script>
+</body>
+</html>
